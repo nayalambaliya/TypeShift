@@ -13,6 +13,8 @@ struct TriggerChip: View {
         Text(trigger)
             .textStyle(Tokens.Typography.mono, mono: true)
             .foregroundStyle(prominent ? Tokens.Palette.onAccent : Tokens.Palette.accent)
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, Tokens.Space.s)
             .padding(.vertical, Tokens.Space.xxs + 1)
             .background(

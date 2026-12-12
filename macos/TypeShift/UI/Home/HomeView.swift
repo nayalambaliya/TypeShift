@@ -128,21 +128,23 @@ private struct PopularCommands: View {
                 Button("See All") { model.section = .commands }
                     .buttonStyle(.link)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Tokens.Space.s)], spacing: Tokens.Space.s) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: Tokens.Space.s)], spacing: Tokens.Space.s) {
                 ForEach(commands) { command in
                     Button {
                         model.copy(command.trigger, label: command.trigger)
                     } label: {
                         HStack(spacing: Tokens.Space.s) {
                             CommandGlyph(symbol: command.symbol, size: .small)
-                            Text(command.title)
-                                .textStyle(Tokens.Typography.label)
-                                .foregroundStyle(Tokens.Palette.textPrimary)
-                                .lineLimit(1)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(command.title)
+                                    .textStyle(Tokens.Typography.label)
+                                    .foregroundStyle(Tokens.Palette.textPrimary)
+                                Text(command.trigger)
+                                    .textStyle(Tokens.Typography.caption, mono: true)
+                                    .foregroundStyle(Tokens.Palette.textTertiary)
+                            }
+                            .lineLimit(1)
                             Spacer(minLength: 0)
-                            Text(command.trigger)
-                                .textStyle(Tokens.Typography.caption, mono: true)
-                                .foregroundStyle(Tokens.Palette.textTertiary)
                         }
                         .padding(.horizontal, Tokens.Space.s + 2)
                         .padding(.vertical, Tokens.Space.s)

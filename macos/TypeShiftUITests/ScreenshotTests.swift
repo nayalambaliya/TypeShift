@@ -26,6 +26,7 @@ final class ScreenshotTests: XCTestCase {
             "-AppleLanguages", "(en)",
         ]
         app.launch()
+        app.activate()
         return app
     }
 
@@ -33,7 +34,9 @@ final class ScreenshotTests: XCTestCase {
     private func capture(_ app: XCUIApplication, name: String) {
         let window = app.windows.firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 15), "\(name): window did not appear")
-        // Let springs settle and glass finish materializing.
+        // Key window (active glass, accent buttons), then let springs settle.
+        app.activate()
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.015)).click()  // title bar
         Thread.sleep(forTimeInterval: 1.2)
         let shot = window.exists ? window.screenshot() : XCUIScreen.main.screenshot()
         let attachment = XCTAttachment(screenshot: shot)

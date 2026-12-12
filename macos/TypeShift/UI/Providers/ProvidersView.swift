@@ -37,6 +37,15 @@ private struct ProviderTile: View {
     let configured: Bool
     let action: () -> Void
 
+    private var statusText: String {
+        switch (configured, preset.needsKey) {
+        case (true, true): "Key added"
+        case (true, false): "No key needed"
+        case (false, true): "Needs a key"
+        case (false, false): "Needs a server URL"
+        }
+    }
+
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: Tokens.Space.xs) {
@@ -54,8 +63,7 @@ private struct ProviderTile: View {
                     .textStyle(Tokens.Typography.callout)
                     .foregroundStyle(Tokens.Palette.textSecondary)
                     .lineLimit(2, reservesSpace: true)
-                Label(configured ? "Ready" : (preset.needsKey ? "Needs a key" : "Needs setup"),
-                      systemImage: configured ? "checkmark" : "key")
+                Label(statusText, systemImage: configured ? "checkmark" : "key")
                     .textStyle(Tokens.Typography.caption)
                     .foregroundStyle(configured ? Tokens.Palette.success : Tokens.Palette.textTertiary)
             }

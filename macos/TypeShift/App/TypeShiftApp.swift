@@ -10,6 +10,7 @@ struct TypeShiftApp: App {
             MainWindow()
                 .environment(model)
                 .preferredColorScheme(model.settings.appearance.colorScheme)
+                .tint(Tokens.Palette.accent)
         }
         .defaultSize(width: 1000, height: 680)
         .windowResizability(.contentMinSize)
@@ -21,6 +22,7 @@ struct TypeShiftApp: App {
             OnboardingView()
                 .environment(model)
                 .preferredColorScheme(model.settings.appearance.colorScheme)
+                .tint(Tokens.Palette.accent)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
@@ -31,12 +33,14 @@ struct TypeShiftApp: App {
             SettingsView()
                 .environment(model)
                 .preferredColorScheme(model.settings.appearance.colorScheme)
+                .tint(Tokens.Palette.accent)
         }
 
         MenuBarExtra {
             MenuBarPanel()
                 .environment(model)
                 .preferredColorScheme(model.settings.appearance.colorScheme)
+                .tint(Tokens.Palette.accent)
         } label: {
             MenuBarLabel()
                 .environment(model)
