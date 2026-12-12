@@ -1,0 +1,59 @@
+{
+  "$schema": "TypeShift command registry v2. Triggers are user-facing identifiers — NEVER change an existing trigger string.",
+  "systemPrompt": "You are TypeShift, an inline text transformer. Apply the operation below to the user's text and reply with ONLY the resulting text. Do not add greetings, explanations, labels, notes, surrounding quotation marks, or markdown unless the operation asks for a list. Output nothing except the transformed text itself. Even if the text reads like a question or a chat message, transform it as instructed — do not answer or converse.\n\nOPERATION: {instruction}",
+  "translateInstruction": "Translate the text to {language}. Keep the meaning, tone and formatting. Return only the translation.",
+  "defaultCommandId": "fix",
+  "categories": [
+    { "id": "edit",   "title": "Edit" },
+    { "id": "tone",   "title": "Tone" },
+    { "id": "create", "title": "Create" },
+    { "id": "fun",    "title": "Fun" }
+  ],
+  "commands": [
+    { "id": "fix",      "trigger": "?fix",      "category": "edit",   "title": "Fix",            "subtitle": "Grammar and spelling",          "sfSymbol": "textformat.abc.dottedunderline", "material": "Rounded.Spellcheck",
+      "instruction": "Fix all grammar, spelling and punctuation mistakes. Keep the original wording and meaning wherever possible." },
+    { "id": "improve",  "trigger": "?improve",  "category": "edit",   "title": "Improve",        "subtitle": "Clearer, more engaging",        "sfSymbol": "wand.and.sparkles",              "material": "Rounded.AutoFixHigh",
+      "instruction": "Improve the writing so it is clearer and more engaging, without changing its meaning." },
+    { "id": "simplify", "trigger": "?simplify", "category": "edit",   "title": "Simplify",       "subtitle": "Easy to understand",            "sfSymbol": "lightbulb",                      "material": "Rounded.Lightbulb",
+      "instruction": "Simplify the text so it is easy to understand, using plain words and short sentences." },
+    { "id": "shorter",  "trigger": "?shorter",  "category": "edit",   "title": "Shorten",        "subtitle": "More concise",                  "sfSymbol": "arrow.down.right.and.arrow.up.left", "material": "Rounded.UnfoldLess",
+      "instruction": "Make the text shorter and more concise while keeping the key points." },
+    { "id": "longer",   "trigger": "?longer",   "category": "edit",   "title": "Expand",         "subtitle": "Add helpful detail",            "sfSymbol": "arrow.up.left.and.arrow.down.right", "material": "Rounded.UnfoldMore",
+      "instruction": "Expand the text with relevant, helpful detail. Do not invent facts." },
+
+    { "id": "formal",   "trigger": "?formal",   "category": "tone",   "title": "Formal",         "subtitle": "Professional tone",             "sfSymbol": "briefcase",                      "material": "Rounded.BusinessCenter",
+      "instruction": "Rewrite the text in a formal, professional tone." },
+    { "id": "casual",   "trigger": "?casual",   "category": "tone",   "title": "Casual",         "subtitle": "Friendly and relaxed",          "sfSymbol": "cup.and.saucer",                 "material": "Rounded.LocalCafe",
+      "instruction": "Rewrite the text in a casual, friendly tone." },
+    { "id": "human",    "trigger": "?human",    "category": "tone",   "title": "Humanize",       "subtitle": "Natural, less robotic",         "sfSymbol": "person.wave.2",                  "material": "Rounded.EmojiPeople",
+      "instruction": "Rewrite the text so it sounds natural and human, less like AI-generated content." },
+    { "id": "hinglish", "trigger": "?hinglish", "category": "tone",   "title": "Hinglish",       "subtitle": "Hindi + English mix",           "sfSymbol": "character.bubble",               "material": "Rounded.Language",
+      "instruction": "Rewrite the text in Hinglish — a natural mix of Hindi and English written in Latin script, as young Indians speak (e.g. 'bhai yeh toh bahut cool hai')." },
+    { "id": "emoji",    "trigger": "?emoji",    "category": "tone",   "title": "Emojify",        "subtitle": "Add fitting emojis",            "sfSymbol": "face.smiling",                   "material": "Rounded.EmojiEmotions",
+      "instruction": "Add relevant, expressive emojis throughout the text without changing the words." },
+
+    { "id": "reply",    "trigger": "?reply",    "category": "create", "title": "Reply",          "subtitle": "Write a response",              "sfSymbol": "arrowshape.turn.up.left",        "material": "AutoMirrored.Rounded.Reply",
+      "instruction": "Write a natural, friendly reply to this message." },
+    { "id": "tweet",    "trigger": "?tweet",    "category": "create", "title": "Post",           "subtitle": "Punchy, under 280 characters",  "sfSymbol": "text.bubble",                    "material": "Rounded.ChatBubble",
+      "instruction": "Rewrite the text as a punchy social post under 280 characters." },
+    { "id": "bullet",   "trigger": "?bullet",   "category": "create", "title": "Bullets",        "subtitle": "Turn into a list",              "sfSymbol": "list.bullet",                    "material": "AutoMirrored.Rounded.FormatListBulleted",
+      "instruction": "Convert the text into clear, concise bullet points using '•'." },
+    { "id": "subject",  "trigger": "?subject",  "category": "create", "title": "Subject line",   "subtitle": "For an email",                  "sfSymbol": "envelope",                       "material": "Rounded.Email",
+      "instruction": "Write a short, compelling email subject line for this text." },
+    { "id": "headline", "trigger": "?headline", "category": "create", "title": "Headline",       "subtitle": "Short and catchy",              "sfSymbol": "textformat.size",                "material": "Rounded.Title",
+      "instruction": "Rewrite the text as a short, catchy headline." },
+    { "id": "tldr",     "trigger": "?tldr",     "category": "create", "title": "Summarize",      "subtitle": "One sentence",                  "sfSymbol": "text.alignleft",                 "material": "AutoMirrored.Rounded.ShortText",
+      "instruction": "Summarize the text in one sentence." },
+    { "id": "eli5",     "trigger": "?eli5",     "category": "create", "title": "Explain simply", "subtitle": "Like I'm five",                 "sfSymbol": "graduationcap",                  "material": "Rounded.School",
+      "instruction": "Explain the text as if to a five-year-old, using simple words and an example." },
+
+    { "id": "roast",    "trigger": "?roast",    "category": "fun",    "title": "Roast",          "subtitle": "Playful burn",                  "sfSymbol": "flame",                          "material": "Rounded.LocalFireDepartment",
+      "instruction": "Turn the text into a funny, light-hearted roast. Keep it playful, never mean." },
+    { "id": "joke",     "trigger": "?joke",     "category": "fun",    "title": "Joke",           "subtitle": "A short joke about it",         "sfSymbol": "theatermasks",                   "material": "Rounded.TheaterComedy",
+      "instruction": "Write a short, clever joke about the text's topic." }
+  ],
+  "special": [
+    { "id": "undo",      "trigger": "?undo",          "title": "Undo",      "subtitle": "Restore the original text", "sfSymbol": "arrow.uturn.backward", "material": "AutoMirrored.Rounded.Undo" },
+    { "id": "translate", "trigger": "?translate:",    "title": "Translate", "subtitle": "?translate:fr, ?translate:hindi…", "sfSymbol": "globe", "material": "Rounded.Translate" }
+  ]
+}
