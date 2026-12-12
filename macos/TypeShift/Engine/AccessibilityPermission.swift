@@ -32,7 +32,7 @@ final class AccessibilityPermission {
 
     /// Shows the system prompt that adds TypeShift to the Accessibility list.
     func requestPrompt() {
-        let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+        let key = "AXTrustedCheckOptionPrompt"  // kAXTrustedCheckOptionPrompt (a mutable C global)
         _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
     }
 
