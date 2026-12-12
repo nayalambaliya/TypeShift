@@ -2,6 +2,14 @@
 
 ---
 
+## L-015 · Don't ship zip-in-zip artifacts
+
+**Problem:** macOS Archive Utility said "unsupported format" for the downloaded `TypeShift-macOS.zip` artifact.
+**Root cause:** `upload-artifact` zipped our already-zipped `.app`; users got GitHub's wrapper zip.
+**Fix / rule:** Upload single files with `actions/upload-artifact@v7` + `archive: false`. Keep `ditto -c -k --keepParent` for `.app` bundles (raw uploads drop symlinks and executable bits). In Terminal, `ditto -x -k file.zip dest/` opens either form.
+
+---
+
 ## L-011 · Check the index before every commit
 
 **Problem:** A macOS CI commit (`ec38ce1`) also deleted all old Android sources, because their `git rm` was already staged for the upcoming Android rebuild.

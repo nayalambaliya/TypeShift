@@ -3,6 +3,19 @@
 
 ---
 
+## 2026-12-12 · Claude Opus 5.5 · Unwrapped CI downloads
+
+**Mode:** Researcher + Builder
+**Did:**
+- User's Archive Utility refused the `TypeShift-macOS` artifact ("unsupported format"): the download was GitHub's zip wrapping our `ditto` zip.
+- `macos-build-check.yml` / `android-build-check.yml`: `actions/upload-artifact@v7` with `archive: false`, so the downloads are `TypeShift-macOS.zip` and `TypeShift-android-debug.apk` themselves; emulator job uses `download-artifact@v8`. Screenshot uploads moved to v7 too (Node 20 deprecation warning).
+**State:** macOS/Android code unchanged; CI packaging only.
+**Decided:** Keep the `ditto` zip on macOS (preserves the bundle's symlinks and permissions, which raw artifact uploads lose).
+**Next:** User installs from the unwrapped zip; then real-hardware testing as in the previous entry.
+**Modified:** `.github/workflows/macos-build-check.yml`, `.github/workflows/android-build-check.yml`, `CONTEXT.md`, `tasks/lessons.md`, `tasks/DEVLOG.md`
+
+---
+
 ## 2026-12-12 · Claude Opus 5.5 · TypeShift 2.0 — full rebuild (shared spec, macOS 26, Android)
 
 **Mode:** Mixed (Strategic → Builder → Researcher on CI output)

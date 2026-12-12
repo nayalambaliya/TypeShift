@@ -174,6 +174,8 @@ Requires JDK 21 + Android SDK (not available in Claude cloud sessions — use CI
 | `android-build-check.yml` | push (non-main) touching `android/`, `shared/`, codegen, scripts | spec drift check, `assembleDebug`, JVM unit tests, emulator screenshots (compact / medium / expanded) and an **end-to-end trigger test** against a mock provider (`scripts/mock_llm.py`) |
 | `release.yml` | `v*` tags, `workflow_dispatch` | signed Android release APK, macOS zip, Windows EXE → GitHub Release |
 
+Branch builds download unwrapped: `TypeShift-macOS.zip` and `TypeShift-android-debug.apk` (upload-artifact v7, `archive: false`).
+
 Screenshots are printed between `=====SHOT-BEGIN name=====` / `=====SHOT-END name=====` markers in the
 job log, because artifact downloads are blocked from Claude cloud sessions. Fetch with
 `gh api repos/nayalambaliya/TypeShift/actions/jobs/<job-id>/logs`.
