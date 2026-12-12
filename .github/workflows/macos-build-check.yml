@@ -68,10 +68,12 @@ jobs:
           cd macos/build/Build/Products/Release
           ditto -c -k --sequesterRsrc --keepParent TypeShift.app TypeShift-macOS.zip
 
-      - uses: actions/upload-artifact@v4
+      # archive: false → the download is TypeShift-macOS.zip itself, not a zip inside GitHub's
+      # zip (Archive Utility refuses the wrapped one: "unsupported format").
+      - uses: actions/upload-artifact@v7
         with:
-          name: TypeShift-macOS
           path: macos/build/Build/Products/Release/TypeShift-macOS.zip
+          archive: false
           retention-days: 7
 
       - name: Screenshots (UI tests)
@@ -130,7 +132,7 @@ jobs:
             echo "=====SHOT-END $name====="
           done
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: TypeShift-macOS-screenshots

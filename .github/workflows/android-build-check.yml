@@ -49,10 +49,14 @@ jobs:
             echo "::group::$f"; cat "$f"; echo "::endgroup::"
           done || true
 
-      - uses: actions/upload-artifact@v4
+      # archive: false → the download is the .apk itself (installable straight from a phone).
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk TypeShift-android-debug.apk
+
+      - uses: actions/upload-artifact@v7
         with:
-          name: TypeShift-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: TypeShift-android-debug.apk
+          archive: false
 
   screenshots:
     needs: build-android
@@ -61,9 +65,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
-          name: TypeShift-android-debug
+          name: TypeShift-android-debug.apk
           path: ${{ runner.temp }}/apk
 
       - name: Enable KVM
@@ -81,7 +85,7 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash scripts/android_screenshots.sh "${{ runner.temp }}/apk/app-debug.apk" "${{ runner.temp }}/shots"
+          script: bash scripts/android_screenshots.sh "$(find ${{ runner.temp }}/apk -name '*.apk' | head -n 1)" "${{ runner.temp }}/shots"
 
       - name: Print screenshots
         if: always()
@@ -100,7 +104,7 @@ jobs:
             echo "=====SHOT-END $name====="
           done
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: TypeShift-android-screenshots
