@@ -3,8 +3,8 @@
 import SwiftUI
 
 /// Design tokens. Edit shared/tokens.json, not this file.
-enum Tokens {
-    enum Palette {
+nonisolated enum Tokens {
+    nonisolated enum Palette {
         static let backgroundBase = Color.dynamic(light: (0xF4, 0xF4, 0xF7, 0xFF), dark: (0x0B, 0x0B, 0x10, 0xFF))
         static let backgroundElevated = Color.dynamic(light: (0xFF, 0xFF, 0xFF, 0xFF), dark: (0x15, 0x15, 0x1C, 0xFF))
         static let atmosphereA = Color.dynamic(light: (0xE9, 0xE6, 0xFF, 0xFF), dark: (0x2A, 0x21, 0x70, 0xFF))
@@ -28,7 +28,7 @@ enum Tokens {
         static let focusRing = Color.dynamic(light: (0x5B, 0x4B, 0xF5, 0xFF), dark: (0xA7, 0x9C, 0xFF, 0xFF))
     }
 
-    enum Space {
+    nonisolated enum Space {
         static let xxs: CGFloat = 2
         static let xs: CGFloat = 4
         static let s: CGFloat = 8
@@ -39,7 +39,7 @@ enum Tokens {
         static let xxxl: CGFloat = 48
     }
 
-    enum Radius {
+    nonisolated enum Radius {
         static let xs: CGFloat = 6
         static let s: CGFloat = 10
         static let m: CGFloat = 14
@@ -48,7 +48,7 @@ enum Tokens {
         static let pill: CGFloat = 999
     }
 
-    enum Elevation {
+    nonisolated enum Elevation {
         static let level0 = ElevationSpec(y: 0, blur: 0, opacityLight: 0.0, opacityDark: 0.0)
         static let level1 = ElevationSpec(y: 1, blur: 4, opacityLight: 0.06, opacityDark: 0.3)
         static let level2 = ElevationSpec(y: 4, blur: 14, opacityLight: 0.08, opacityDark: 0.38)
@@ -56,7 +56,7 @@ enum Tokens {
         static let level4 = ElevationSpec(y: 20, blur: 48, opacityLight: 0.14, opacityDark: 0.55)
     }
 
-    enum Typography {
+    nonisolated enum Typography {
         static let display = TypeSpec(size: 26, lineHeight: 32, weight: 600, tracking: -0.3)
         static let title = TypeSpec(size: 20, lineHeight: 26, weight: 600, tracking: -0.2)
         static let heading = TypeSpec(size: 15, lineHeight: 20, weight: 600, tracking: 0.0)
@@ -67,7 +67,7 @@ enum Tokens {
         static let mono = TypeSpec(size: 12, lineHeight: 16, weight: 500, tracking: 0.0)
     }
 
-    enum Motion {
+    nonisolated enum Motion {
         static let instant: Double = 0.09
         static let fast: Double = 0.16
         static let base: Double = 0.26
@@ -78,7 +78,7 @@ enum Tokens {
         static let reducedMotion: Double = 0.14
     }
 
-    enum Breakpoint {
+    nonisolated enum Breakpoint {
         static let compact: CGFloat = 0
         static let medium: CGFloat = 600
         static let expanded: CGFloat = 840
@@ -86,7 +86,7 @@ enum Tokens {
         static let xlarge: CGFloat = 1600
     }
 
-    enum Layout {
+    nonisolated enum Layout {
         static let minTouchTarget: CGFloat = 48
         static let minPointerTarget: CGFloat = 28
         static let sidebarWidth: CGFloat = 232
@@ -94,7 +94,7 @@ enum Tokens {
         static let readableLineWidth: CGFloat = 640
     }
 
-    enum Interaction {
+    nonisolated enum Interaction {
         static let hoverHighlight: Double = 0.15
         static let pressedHighlight: Double = 0.3
         static let pressedScale: CGFloat = 0.97
@@ -107,7 +107,7 @@ enum Tokens {
 }
 
 /// Material roles — see docs/design-system.md §Materials.
-enum GlassRole: CaseIterable, Sendable {
+nonisolated enum GlassRole: CaseIterable, Sendable {
     case subtle, secondary, primary, elevated, navigation, floating, modal
 
     var spec: GlassSpec {

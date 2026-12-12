@@ -1,32 +1,83 @@
-name: TypeShiftMac
+name: TypeShift
 options:
   bundleIdPrefix: com.nayal
   deploymentTarget:
-    macOS: "13.0"
-  xcodeVersion: "16"
+    macOS: "26.0"
+  xcodeVersion: "26"
   createIntermediateGroups: true
 
 settings:
   base:
-    SWIFT_VERSION: "5.9"
-    MACOSX_DEPLOYMENT_TARGET: "13.0"
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+    # Swift 6.2 "approachable concurrency": app code is MainActor by default,
+    # off-main work is explicit. Keeps the AX/event-tap engine race-free.
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: "YES"
+    SWIFT_STRICT_CONCURRENCY: complete
+    ENABLE_USER_SCRIPT_SANDBOXING: "YES"
+    MARKETING_VERSION: "2.0"
+    CURRENT_PROJECT_VERSION: "1"
 
 targets:
-  TypeShiftMac:
+  TypeShift:
     type: application
     platform: macOS
-    deploymentTarget: "13.0"
-    sources: [TypeShiftMac]
+    deploymentTarget: "26.0"
+    sources: [TypeShift]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.nayal.typeshift.mac
-        INFOPLIST_FILE: TypeShiftMac/Info.plist
-        GENERATE_INFOPLIST_FILE: "NO"
+        PRODUCT_BUNDLE_IDENTIFIER: com.nayal.typeshift.mac   # unchanged: keeps users' settings
         PRODUCT_NAME: TypeShift
+        INFOPLIST_FILE: TypeShift/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: "NO"
         CODE_SIGN_IDENTITY: "-"
-        CODE_SIGNING_REQUIRED: "YES"
-        CODE_SIGNING_ALLOWED: "YES"
+        CODE_SIGN_STYLE: Manual
+        ENABLE_HARDENED_RUNTIME: "NO"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     entitlements:
-      path: TypeShiftMac/TypeShiftMac.entitlements
+      path: TypeShift/Resources/TypeShift.entitlements
       properties:
         com.apple.security.app-sandbox: false
+
+  TypeShiftTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [TypeShiftTests]
+    dependencies:
+      - target: TypeShift
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: "YES"
+        CODE_SIGN_IDENTITY: "-"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/TypeShift.app/Contents/MacOS/TypeShift"
+
+  TypeShiftUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources: [TypeShiftUITests]
+    dependencies:
+      - target: TypeShift
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: "YES"
+        CODE_SIGN_IDENTITY: "-"
+        TEST_TARGET_NAME: TypeShift
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+
+schemes:
+  TypeShift:
+    build:
+      targets:
+        TypeShift: all
+        TypeShiftTests: [test]
+    test:
+      targets: [TypeShiftTests]
+  TypeShiftScreenshots:
+    build:
+      targets:
+        TypeShift: all
+        TypeShiftUITests: [test]
+    test:
+      targets: [TypeShiftUITests]

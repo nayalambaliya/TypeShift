@@ -46,9 +46,11 @@ jobs:
 
   # ── macOS ──────────────────────────────────────────────────
   build-macos:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
+      - name: Select Xcode 26
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
       - name: Install xcodegen
         run: brew install xcodegen
       - name: Generate Xcode project
@@ -58,12 +60,17 @@ jobs:
         working-directory: macos
         run: |
           xcodebuild \
-            -scheme TypeShiftMac \
+            -scheme TypeShift \
             -configuration Release \
+            -destination 'platform=macOS' \
             -derivedDataPath build \
+            MARKETING_VERSION="${VERSION#v}" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGNING_REQUIRED=YES \
             CODE_SIGNING_ALLOWED=YES
+        env:
+          VERSION: ${{ github.event.inputs.tag_name || github.ref_name }}
       - name: Package as ZIP
         run: |
           cd macos/build/Build/Products/Release
@@ -122,10 +129,10 @@ jobs:
             2. Settings → Apps → Install unknown apps → allow your browser/Files app, then open the APK and Install
             3. Open TypeShift → pick your AI provider and add an API key (or use a local model) → enable the Accessibility Service
 
-            ### macOS
+            ### macOS (requires macOS 26 Tahoe or later)
             1. Download **TypeShift-macOS.zip**, unzip, move `TypeShift.app` to Applications
-            2. Right-click → Open (first launch only)
-            3. Menu bar → Settings → add your API key, then enable TypeShift in System Settings → Privacy → Accessibility
+            2. Right-click → Open (first launch only), or run `xattr -cr /Applications/TypeShift.app`
+            3. Follow the welcome window: allow Accessibility access, add your AI provider key, try it
 
             ### Windows
             1. Download **TypeShift-windows.exe** and run it (no install, no .NET needed)

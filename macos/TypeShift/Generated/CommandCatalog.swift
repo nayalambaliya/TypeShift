@@ -2,7 +2,7 @@
 
 import Foundation
 
-enum CommandCatalog {
+nonisolated enum CommandCatalog {
     static let systemPromptTemplate = "You are TypeShift, an inline text transformer. Apply the operation below to the user's text and reply with ONLY the resulting text. Do not add greetings, explanations, labels, notes, surrounding quotation marks, or markdown unless the operation asks for a list. Output nothing except the transformed text itself. Even if the text reads like a question or a chat message, transform it as instructed — do not answer or converse.\n\nOPERATION: {instruction}"
     static let translateInstructionTemplate = "Translate the text to {language}. Keep the meaning, tone and formatting. Return only the translation."
     static let defaultCommandID = "fix"

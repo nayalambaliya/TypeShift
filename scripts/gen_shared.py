@@ -68,10 +68,10 @@ def f(v: float) -> str:
 
 # ── Swift ──────────────────────────────────────────────────────────────────
 def swift_tokens(t: dict) -> str:
-    L = [HEADER.format(src="tokens.json"), "import SwiftUI\n", "/// Design tokens. Edit shared/tokens.json, not this file.", "enum Tokens {"]
+    L = [HEADER.format(src="tokens.json"), "import SwiftUI\n", "/// Design tokens. Edit shared/tokens.json, not this file.", "nonisolated enum Tokens {"]
 
     # colors
-    L.append("    enum Palette {")
+    L.append("    nonisolated enum Palette {")
     light, dark = t["color"]["light"], t["color"]["dark"]
     for k in light:
         lr, lg, lb, la = rgba(light[k])
@@ -79,29 +79,29 @@ def swift_tokens(t: dict) -> str:
         L.append(f"        static let {k} = Color.dynamic(light: (0x{lr:02X}, 0x{lg:02X}, 0x{lb:02X}, 0x{la:02X}), dark: (0x{dr:02X}, 0x{dg:02X}, 0x{db:02X}, 0x{da:02X}))")
     L.append("    }\n")
 
-    L.append("    enum Space {")
+    L.append("    nonisolated enum Space {")
     for k, v in t["spacing"].items():
         L.append(f"        static let {k}: CGFloat = {v}")
     L.append("    }\n")
 
-    L.append("    enum Radius {")
+    L.append("    nonisolated enum Radius {")
     for k, v in t["radius"].items():
         L.append(f"        static let {k}: CGFloat = {v}")
     L.append("    }\n")
 
-    L.append("    enum Elevation {")
+    L.append("    nonisolated enum Elevation {")
     for k, v in t["elevation"].items():
         L.append(f"        static let {k} = ElevationSpec(y: {v['y']}, blur: {v['blur']}, opacityLight: {f(v['opacityLight'])}, opacityDark: {f(v['opacityDark'])})")
     L.append("    }\n")
 
-    L.append("    enum Typography {")
+    L.append("    nonisolated enum Typography {")
     for k, v in t["typography"].items():
         m = v["macos"]
         L.append(f"        static let {k} = TypeSpec(size: {m['size']}, lineHeight: {m['line']}, weight: {m['weight']}, tracking: {f(m['tracking'])})")
     L.append("    }\n")
 
     mo = t["motion"]
-    L.append("    enum Motion {")
+    L.append("    nonisolated enum Motion {")
     for k, v in mo["duration"].items():
         L.append(f"        static let {k}: Double = {f(v / 1000)}")
     for k, v in mo["spring"].items():
@@ -109,18 +109,18 @@ def swift_tokens(t: dict) -> str:
     L.append(f"        static let reducedMotion: Double = {f(mo['reducedMotionDuration'] / 1000)}")
     L.append("    }\n")
 
-    L.append("    enum Breakpoint {")
+    L.append("    nonisolated enum Breakpoint {")
     for k, v in t["breakpoint"].items():
         L.append(f"        static let {k}: CGFloat = {v}")
     L.append("    }\n")
 
-    L.append("    enum Layout {")
+    L.append("    nonisolated enum Layout {")
     for k, v in t["layout"].items():
         L.append(f"        static let {k}: CGFloat = {v}")
     L.append("    }\n")
 
     it = t["interaction"]
-    L.append("    enum Interaction {")
+    L.append("    nonisolated enum Interaction {")
     L.append(f"        static let hoverHighlight: Double = {f(it['hover']['highlight'])}")
     L.append(f"        static let pressedHighlight: Double = {f(it['pressed']['highlight'])}")
     L.append(f"        static let pressedScale: CGFloat = {f(it['pressed']['scale'])}")
@@ -134,7 +134,7 @@ def swift_tokens(t: dict) -> str:
 
     # glass roles
     L.append("/// Material roles — see docs/design-system.md §Materials.")
-    L.append("enum GlassRole: CaseIterable, Sendable {")
+    L.append("nonisolated enum GlassRole: CaseIterable, Sendable {")
     roles = [k for k in t["glass"] if not k.startswith("$")]
     L.append("    case " + ", ".join(roles))
     L.append("")
@@ -154,7 +154,7 @@ def swift_tokens(t: dict) -> str:
 
 
 def swift_commands(c: dict) -> str:
-    L = [HEADER.format(src="commands.json"), "import Foundation\n", "enum CommandCatalog {"]
+    L = [HEADER.format(src="commands.json"), "import Foundation\n", "nonisolated enum CommandCatalog {"]
     L.append(f"    static let systemPromptTemplate = {swift_str(c['systemPrompt'])}")
     L.append(f"    static let translateInstructionTemplate = {swift_str(c['translateInstruction'])}")
     L.append(f"    static let defaultCommandID = {swift_str(c['defaultCommandId'])}\n")
@@ -180,7 +180,7 @@ def swift_commands(c: dict) -> str:
 
 
 def swift_providers(p: dict) -> str:
-    L = [HEADER.format(src="providers.json"), "import Foundation\n", "enum ProviderCatalog {"]
+    L = [HEADER.format(src="providers.json"), "import Foundation\n", "nonisolated enum ProviderCatalog {"]
     L.append(f"    static let defaultProviderID = {swift_str(p['defaultProviderId'])}")
     L.append(f"    static let temperatureDefault: Double = {f(p['temperature']['default'])}")
     L.append(f"    static let temperatureRange: ClosedRange<Double> = {f(p['temperature']['min'])}...{f(p['temperature']['max'])}")

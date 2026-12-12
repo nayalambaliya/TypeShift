@@ -1,41 +1,114 @@
 name: macOS build check
 
-# Compile-only check for the macOS app on branches (no release, no upload of a release asset).
-# Releases are still produced exclusively by release.yml on v* tags.
+# Branch check for the macOS app: spec drift check, build, unit tests, and design-review
+# screenshots. Releases are still produced exclusively by release.yml on v* tags.
 on:
   push:
     branches-ignore: [main]
     paths:
       - 'macos/**'
+      - 'shared/**'
+      - 'scripts/gen_shared.py'
       - '.github/workflows/macos-build-check.yml'
   workflow_dispatch:
 
 jobs:
   build-macos:
-    runs-on: macos-15
+    runs-on: macos-26
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check generated code is up to date
+        run: python3 scripts/gen_shared.py --check
+
+      - name: Select Xcode 26
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          sw_vers
+
       - name: Install xcodegen
         run: brew install xcodegen
+
       - name: Generate Xcode project
         working-directory: macos
         run: xcodegen generate
-      - name: Build
+
+      - name: Unit tests
         working-directory: macos
         run: |
+          set -o pipefail
+          xcodebuild test \
+            -scheme TypeShift \
+            -destination 'platform=macOS' \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="-" 2>&1 | tee xcodebuild-test.log | grep -E "error:|warning:|Test |passed|failed|\*\*" || true
+          grep -q "\*\* TEST SUCCEEDED \*\*" xcodebuild-test.log
+
+      - name: Release build
+        working-directory: macos
+        run: |
+          set -o pipefail
           xcodebuild \
-            -scheme TypeShiftMac \
+            -scheme TypeShift \
             -configuration Release \
+            -destination 'platform=macOS' \
             -derivedDataPath build \
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGNING_REQUIRED=YES \
-            CODE_SIGNING_ALLOWED=YES
+            CODE_SIGNING_ALLOWED=YES 2>&1 | grep -E "error:|warning:|\*\*" || true
+          test -d build/Build/Products/Release/TypeShift.app
+
       - name: Package as ZIP
         run: |
           cd macos/build/Build/Products/Release
           ditto -c -k --sequesterRsrc --keepParent TypeShift.app TypeShift-macOS.zip
+
       - uses: actions/upload-artifact@v4
         with:
           name: TypeShift-macOS
           path: macos/build/Build/Products/Release/TypeShift-macOS.zip
           retention-days: 7
+
+      - name: Screenshots (UI tests)
+        id: shots
+        continue-on-error: true
+        working-directory: macos
+        env:
+          TEST_RUNNER_SCREENSHOT_DIR: ${{ runner.temp }}/shots
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -scheme TypeShiftScreenshots \
+            -destination 'platform=macOS' \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="-" 2>&1 | grep -E "error:|Test |passed|failed|\*\*" || true
+
+      # Artifact downloads aren't reachable from the review environment, so the screenshots are
+      # also printed (downscaled JPEG, base64) between markers in the job log.
+      - name: Print screenshots
+        if: always()
+        run: |
+          DIR="${{ runner.temp }}/shots"
+          ls -la "$DIR" 2>/dev/null || { echo "No screenshots"; exit 0; }
+          mkdir -p "${{ runner.temp }}/small"
+          for f in "$DIR"/*.png; do
+            name=$(basename "$f" .png)
+            out="${{ runner.temp }}/small/$name.jpg"
+            sips -Z 1400 -s format jpeg -s formatOptions 72 "$f" --out "$out" >/dev/null
+            echo "=====SHOT-BEGIN $name====="
+            base64 -i "$out" | tr -d '\n' | fold -w 4000
+            echo
+            echo "=====SHOT-END $name====="
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TypeShift-macOS-screenshots
+          path: ${{ runner.temp }}/shots
+          retention-days: 7
+          if-no-files-found: ignore

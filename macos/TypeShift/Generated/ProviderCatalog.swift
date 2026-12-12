@@ -2,7 +2,7 @@
 
 import Foundation
 
-enum ProviderCatalog {
+nonisolated enum ProviderCatalog {
     static let defaultProviderID = "groq"
     static let temperatureDefault: Double = 0.7
     static let temperatureRange: ClosedRange<Double> = 0.0...1.5
