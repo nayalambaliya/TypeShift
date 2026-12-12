@@ -11,6 +11,7 @@ on:
       - 'shared/**'
       - 'scripts/gen_shared.py'
       - 'scripts/android_screenshots.sh'
+      - 'scripts/mock_llm.py'
       - '.github/workflows/android-build-check.yml'
   workflow_dispatch:
 
@@ -91,7 +92,8 @@ jobs:
             [ -f "$f" ] || continue
             name=$(basename "$f" .png)
             out="${{ runner.temp }}/small/$name.jpg"
-            convert "$f" -resize 1400x1400 -quality 72 "$out" || cp "$f" "$out"
+            # ImageMagick isn't on the runner; ffmpeg is. Long side capped at 1400px.
+            ffmpeg -loglevel error -y -i "$f" -vf "scale='if(gt(iw,ih),min(1400,iw),-2)':'if(gt(iw,ih),-2,min(1400,ih))'" -q:v 4 "$out" || cp "$f" "$out"
             echo "=====SHOT-BEGIN $name====="
             base64 -w0 "$out" | fold -w 4000
             echo

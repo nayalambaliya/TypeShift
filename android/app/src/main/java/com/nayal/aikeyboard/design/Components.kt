@@ -96,7 +96,8 @@ fun LensText(
 
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, detail: String? = null, action: (@Composable RowScope.() -> Unit)? = null) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+    // Centered: the action's 48dp touch target would otherwise sit above the title's baseline.
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.Space.xxs)) {
             LensText(title, Tokens.Typography.heading, Modifier.semantics { heading() })
             if (detail != null) LensText(detail, Tokens.Typography.callout, color = Lens.colors.textSecondary)

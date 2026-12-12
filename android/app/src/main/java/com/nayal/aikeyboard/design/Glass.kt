@@ -156,7 +156,7 @@ fun Modifier.glassSurface(
             ) else null
             val rimWidth = 1.dp.toPx()
             onDrawWithContent {
-                if (lensing && sampleLayer != null && backdrop != null && backdrop.hasContent) {
+                if (sampleLayer != null && backdrop != null && backdrop.hasContent) {
                     val offset = positionInRoot - backdrop.originInRoot
                     sampleLayer.renderEffect = effect
                     sampleLayer.record {
@@ -191,7 +191,8 @@ private fun DrawScope.drawLighting(path: Path, highlight: Float, lensing: Boolea
         path,
         Brush.linearGradient(
             0f to rim.copy(alpha = (rim.alpha * (0.6f + highlight)).coerceAtMost(1f)),
-            1f to rim.copy(alpha = 0f),
+            // Never fade to zero: the trailing edge must still read as an edge (dark mode especially).
+            1f to rim.copy(alpha = rim.alpha * 0.35f),
             start = Offset.Zero,
             end = Offset(size.width, size.height),
         ),

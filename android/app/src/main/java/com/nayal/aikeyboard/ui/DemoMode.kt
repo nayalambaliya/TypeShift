@@ -3,6 +3,7 @@ package com.nayal.aikeyboard.ui
 import android.content.Intent
 import com.nayal.aikeyboard.BuildConfig
 import com.nayal.aikeyboard.data.AppearancePreference
+import com.nayal.aikeyboard.data.SettingsRepository
 import com.nayal.aikeyboard.domain.ActivityItem
 import com.nayal.aikeyboard.generated.CommandCatalog
 
@@ -14,6 +15,7 @@ import com.nayal.aikeyboard.generated.CommandCatalog
  *       --es ui_open commands --es appearance dark
  *
  * ui_open: onboarding | home | commands | activity | settings | provider | diagnostics
+ * provider + endpoint + model (optional): point the engine at a test server, e.g. the CI mock.
  */
 object DemoMode {
     fun apply(intent: Intent?, vm: AppViewModel) {
@@ -25,6 +27,12 @@ object DemoMode {
             "dark" -> vm.settings.setAppearance(AppearancePreference.Dark)
         }
         vm.settings.setOnboardingCompleted(open != "onboarding")
+        intent.getStringExtra("provider")?.let { id ->
+            val preset = SettingsRepository.preset(id)
+            vm.settings.setProvider(preset.id)
+            intent.getStringExtra("endpoint")?.let { vm.settings.setEndpoint(preset, it) }
+            intent.getStringExtra("model")?.let { vm.settings.setModel(preset, it) }
+        }
         vm.activity.seed(samples())
         vm.subScreen = null
         when (open) {
