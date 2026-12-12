@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -37,7 +38,6 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nayal.aikeyboard.generated.GlassRole
 import com.nayal.aikeyboard.generated.Tokens
@@ -121,7 +121,6 @@ fun Modifier.glassSurface(
     val lensing = spec.lensing && tier != GlassTier.Solid && backdrop != null
     val sampleLayer = if (lensing) rememberGraphicsLayer() else null
     var positionInRoot by remember { mutableStateOf(Offset.Zero) }
-    val effect = remember(spec, tier) { if (lensing) glassEffect(spec.blur, spec.refraction, spec.edge, spec.saturation, tier) else null }
 
     val elevation = spec.elevation
     val shadowAlpha = if (dark) elevation.opacityDark else elevation.opacityLight
@@ -146,28 +145,37 @@ fun Modifier.glassSurface(
             ) else Modifier,
         )
         .onGloballyPositioned { if (lensing) positionInRoot = it.positionInRoot() }
-        .drawWithContent {
+        .drawWithCache {
+            // Rebuilt only when size, shape or tier change — the shader needs the real geometry.
             val outline = resolvedShape.createOutline(size, layoutDirection, this)
             val path = outline.toPath()
-            if (lensing && sampleLayer != null && backdrop != null && backdrop.hasContent) {
-                val offset = positionInRoot - backdrop.originInRoot
-                sampleLayer.renderEffect = effect
-                sampleLayer.record {
-                    translate(-offset.x, -offset.y) { drawLayer(backdrop.layer) }
+            val cornerPx = (outline as? Outline.Rounded)?.roundRect?.topLeftCornerRadius?.x ?: 0f
+            val effect = if (lensing) glassEffect(
+                blurPx = spec.blur.toPx(), refraction = spec.refraction, edgePx = spec.edge.toPx(),
+                saturation = spec.saturation, width = size.width, height = size.height, cornerPx = cornerPx, tier = tier,
+            ) else null
+            val rimWidth = 1.dp.toPx()
+            onDrawWithContent {
+                if (lensing && sampleLayer != null && backdrop != null && backdrop.hasContent) {
+                    val offset = positionInRoot - backdrop.originInRoot
+                    sampleLayer.renderEffect = effect
+                    sampleLayer.record {
+                        translate(-offset.x, -offset.y) { drawLayer(backdrop.layer) }
+                    }
+                    clipPath(path) { drawLayer(sampleLayer) }
                 }
-                clipPath(path) { drawLayer(sampleLayer) }
+                drawPath(path, baseFill)
+                if (selected) drawPath(path, palette.accent.copy(alpha = Tokens.Interaction.selectedAccentTint))
+                tint?.let { drawPath(path, it) }
+                drawLighting(path, spec.highlight, spec.lensing, palette.glassHighlight, palette.glassRim, dark, rimWidth)
+                if (selected) drawPath(path, palette.accent.copy(alpha = 0.55f), style = Stroke(rimWidth))
+                drawContent()
             }
-            drawPath(path, baseFill)
-            if (selected) drawPath(path, palette.accent.copy(alpha = Tokens.Interaction.selectedAccentTint))
-            tint?.let { drawPath(path, it) }
-            drawLighting(path, spec.highlight, spec.lensing, palette.glassHighlight, palette.glassRim, dark)
-            if (selected) drawPath(path, palette.accent.copy(alpha = 0.55f), style = Stroke(1.dp.toPx()))
-            drawContent()
         }
 }
 
 /** Top-leading light: a soft specular sheen (lensing only) and a rim that fades toward bottom-trailing. */
-private fun DrawScope.drawLighting(path: Path, highlight: Float, lensing: Boolean, sheen: Color, rim: Color, dark: Boolean) {
+private fun DrawScope.drawLighting(path: Path, highlight: Float, lensing: Boolean, sheen: Color, rim: Color, dark: Boolean, rimWidth: Float) {
     if (lensing) {
         drawPath(
             path,
@@ -187,7 +195,7 @@ private fun DrawScope.drawLighting(path: Path, highlight: Float, lensing: Boolea
             start = Offset.Zero,
             end = Offset(size.width, size.height),
         ),
-        style = Stroke(width = 1.dp.toPx()),
+        style = Stroke(width = rimWidth),
     )
 }
 
@@ -197,15 +205,15 @@ private fun Outline.toPath(): Path = when (this) {
     is Outline.Generic -> path
 }
 
-private fun glassEffect(blur: Dp, refraction: Float, edge: Dp, saturation: Float, tier: GlassTier): RenderEffect? {
-    if (Build.VERSION.SDK_INT < 31) return null
-    // Dp → px happens at draw time on most devices at ~2.6–3.5x; use a fixed scale here so the
-    // effect can be remembered (blur radius tolerates the approximation).
-    val radiusPx = blur.value * 2.75f
+private fun glassEffect(
+    blurPx: Float, refraction: Float, edgePx: Float, saturation: Float,
+    width: Float, height: Float, cornerPx: Float, tier: GlassTier,
+): RenderEffect? {
+    if (Build.VERSION.SDK_INT < 31 || width <= 0f || height <= 0f) return null
     return if (tier == GlassTier.Full && Build.VERSION.SDK_INT >= 33) {
-        LensShader.effect(radiusPx, refraction, edge.value * 2.75f, saturation)
+        LensShader.effect(blurPx, refraction, edgePx, saturation, width, height, cornerPx)
     } else {
-        BlurEffect(radiusPx, radiusPx, TileMode.Clamp)
+        BlurEffect(blurPx, blurPx, TileMode.Clamp)
     }
 }
 
@@ -245,11 +253,10 @@ private object LensShader {
         }
     """
 
-    fun effect(blurPx: Float, refraction: Float, edgePx: Float, saturation: Float): RenderEffect {
+    fun effect(blurPx: Float, refraction: Float, edgePx: Float, saturation: Float, width: Float, height: Float, cornerPx: Float): RenderEffect {
         val shader = RuntimeShader(SOURCE).apply {
-            // Size is unknown until layout; a large value keeps the lens on the outer rim only.
-            setFloatUniform("size", 4096f, 4096f)
-            setFloatUniform("radius", 64f)
+            setFloatUniform("size", width, height)
+            setFloatUniform("radius", cornerPx)
             setFloatUniform("edge", edgePx)
             setFloatUniform("refraction", refraction)
             setFloatUniform("saturation", saturation)
