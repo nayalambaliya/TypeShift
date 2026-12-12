@@ -63,6 +63,7 @@ struct MenuBarContent: View {
         Button("Improve")        { monitor.processSelectedText("?improve") }
         Button("Make Formal")    { monitor.processSelectedText("?formal") }
         Button("Make Casual")    { monitor.processSelectedText("?casual") }
+        Button("Simplify")       { monitor.processSelectedText("?simplify") }
         Button("Shorten")        { monitor.processSelectedText("?shorter") }
         Button("Expand")         { monitor.processSelectedText("?longer") }
         Button("Write Reply")    { monitor.processSelectedText("?reply") }
@@ -79,6 +80,7 @@ struct MenuBarContent: View {
         Button("Summarize")      { monitor.processSelectedText("?tldr") }
         Button("Explain (ELI5)") { monitor.processSelectedText("?eli5") }
         Button("Roast It")       { monitor.processSelectedText("?roast") }
+        Button("Joke")           { monitor.processSelectedText("?joke") }
 
         let customCmds = loadCustomCommands()
         if !customCmds.isEmpty {

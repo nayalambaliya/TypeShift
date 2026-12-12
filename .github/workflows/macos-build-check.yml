@@ -1,0 +1,41 @@
+name: macOS build check
+
+# Compile-only check for the macOS app on branches (no release, no upload of a release asset).
+# Releases are still produced exclusively by release.yml on v* tags.
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'macos/**'
+      - '.github/workflows/macos-build-check.yml'
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install xcodegen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        working-directory: macos
+        run: xcodegen generate
+      - name: Build
+        working-directory: macos
+        run: |
+          xcodebuild \
+            -scheme TypeShiftMac \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=YES \
+            CODE_SIGNING_ALLOWED=YES
+      - name: Package as ZIP
+        run: |
+          cd macos/build/Build/Products/Release
+          ditto -c -k --sequesterRsrc --keepParent TypeShift.app TypeShift-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TypeShift-macOS
+          path: macos/build/Build/Products/Release/TypeShift-macOS.zip
+          retention-days: 7

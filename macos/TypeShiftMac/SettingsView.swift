@@ -216,6 +216,7 @@ struct CommandsCard: View {
         ("?improve",      "Improve clarity"),
         ("?formal",       "Professional tone"),
         ("?casual",       "Friendly tone"),
+        ("?simplify",     "Easier to understand"),
         ("?shorter",      "Make it concise"),
         ("?longer",       "Expand with detail"),
         ("?emoji",        "Add relevant emojis"),
@@ -229,6 +230,7 @@ struct CommandsCard: View {
         ("?eli5",         "Explain like I'm 5"),
         ("?tldr",         "One sentence summary"),
         ("?headline",     "Catchy headline"),
+        ("?joke",         "Tell a short joke"),
         ("?undo",         "Restore original text"),
         ("?translate:XX", "Translate any language"),
     ]

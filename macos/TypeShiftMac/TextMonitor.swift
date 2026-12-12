@@ -11,12 +11,14 @@ final class TextMonitor: ObservableObject {
 
     private var keyMonitor:   Any?
     private var permTimer:    Timer?
-    private var lastCheck:    Date   = .distantPast
+    private var keyGeneration = 0
     private var lastOriginal: String?
-    private var pendingIndicatorLen = 0
+    private var pendingIndicator = ""
     private var lastActiveApp: NSRunningApplication?   // tracks app before menu opens
 
-    private let debounce: TimeInterval = 0.08
+    // Trailing debounce: the check runs once typing pauses for this long.
+    // (Was a leading throttle that silently dropped the last key of fast-typed triggers.)
+    private let debounce: TimeInterval = 0.12
 
     // ── Triggers ──────────────────────────────────────────────
     static let triggers: [(String, String)] = [
@@ -24,6 +26,7 @@ final class TextMonitor: ObservableObject {
         ("?improve",  "Improve the writing quality and clarity. Return only the improved text, nothing else."),
         ("?formal",   "Rewrite in a formal, professional tone. Return only the rewritten text, nothing else."),
         ("?casual",   "Rewrite in a casual, friendly tone. Return only the rewritten text, nothing else."),
+        ("?simplify", "Simplify this text so it is easy to understand. Return only the simplified text, nothing else."),
         ("?shorter",  "Make this text more concise. Return only the shortened text, nothing else."),
         ("?longer",   "Expand this text with more detail. Return only the expanded text, nothing else."),
         ("?emoji",    "Add relevant emojis to this text. Return only the text with emojis, nothing else."),
@@ -37,11 +40,16 @@ final class TextMonitor: ObservableObject {
         ("?eli5",     "Explain this like I'm 5 years old. Return only the explanation, nothing else."),
         ("?tldr",     "Summarize this in one sentence. Return only the summary, nothing else."),
         ("?headline", "Write a catchy headline for this text. Return only the headline, nothing else."),
+        ("?joke",     "Tell me a short, clever joke. Return only the joke itself, nothing else — no intro, no explanation."),
     ]
 
     // ── Setup ────────────────────────────────────────────────
     func setup() {
         accessibilityGranted = AXIsProcessTrusted()
+        if let front = NSWorkspace.shared.frontmostApplication,
+           front.bundleIdentifier != Bundle.main.bundleIdentifier {
+            lastActiveApp = front
+        }
 
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification,
@@ -117,6 +125,7 @@ final class TextMonitor: ObservableObject {
         }
 
         let target = lastActiveApp
+        isProcessing = true   // block the typing monitor while we drive the target app
         flash("⟳ Focusing…")
         target?.activate(options: .activateIgnoringOtherApps)
 
@@ -129,6 +138,7 @@ final class TextMonitor: ObservableObject {
     // ── ⌃⇧Space hotkey ────────────────────────────────────────
     func hotkeyTriggered() {
         guard !isProcessing else { return }
+        isProcessing = true   // block the typing monitor from racing our synthetic Cmd+A/C/V
         clipboardProcess(instruction: nil, target: nil)
     }
 
@@ -151,6 +161,7 @@ final class TextMonitor: ObservableObject {
                 guard let text = pb.string(forType: .string), !text.isEmpty else {
                     self.flash("⚠ Click in text field first, then try again")
                     if let s = saved { pb.clearContents(); pb.setString(s, forType: .string) }
+                    self.isProcessing = false
                     return
                 }
 
@@ -168,6 +179,12 @@ final class TextMonitor: ObservableObject {
                             break
                         }
                     }
+                    // Custom user-defined commands (were ignored by the hotkey path)
+                    for cc in loadCustomCommands() where trimmed.lowercased().hasSuffix(cc.trigger.lowercased()) {
+                        instruction = cc.prompt
+                        cleanText   = String(trimmed.dropLast(cc.trigger.count)).trimmingCharacters(in: .whitespaces)
+                        break
+                    }
                     if let trigRange = trimmed.range(of: #"\?translate:[a-zA-Z]{2,5}$"#, options: .regularExpression),
                        let codeRange = trimmed.range(of: #"(?<=\?translate:)[a-zA-Z]+$"#, options: .regularExpression) {
                         instruction = "Translate the following text to \(String(trimmed[codeRange])). Return only the translated text, nothing else."
@@ -178,6 +195,7 @@ final class TextMonitor: ObservableObject {
                 guard !cleanText.isEmpty else {
                     self.flash("⚠ No text to process")
                     pb.clearContents(); if let s = saved { pb.setString(s, forType: .string) }
+                    self.isProcessing = false
                     return
                 }
 
@@ -185,10 +203,10 @@ final class TextMonitor: ObservableObject {
                 guard !key.isEmpty else {
                     self.flash("⚠ Set API key in Settings")
                     pb.clearContents(); if let s = saved { pb.setString(s, forType: .string) }
+                    self.isProcessing = false
                     return
                 }
 
-                self.isProcessing  = true
                 self.statusMessage = "Thinking…"
                 self.lastOriginal  = cleanText
 
@@ -228,7 +246,7 @@ final class TextMonitor: ObservableObject {
                             self.postKey(0x00, flags: .maskCommand)
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                                 self.postKey(0x09, flags: .maskCommand)
-                                self.flash("⚠ Error — try again")
+                                self.flash("⚠ " + friendlyError(error))
                                 self.isProcessing = false
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                                     pb.clearContents(); if let s = saved { pb.setString(s, forType: .string) }
@@ -243,12 +261,14 @@ final class TextMonitor: ObservableObject {
 
     // ── Key event → debounced check ───────────────────────────
     private func onKey() {
-        let now = Date()
-        guard now.timeIntervalSince(lastCheck) >= debounce else { return }
-        lastCheck = now
-        // Small delay so the target app can update its text field
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) { [weak self] in
-            self?.checkFocused()
+        guard !isProcessing else { return }
+        // Restart the timer on every key so the check always runs AFTER the last keystroke
+        // (also gives the target app time to update its text field).
+        keyGeneration &+= 1
+        let gen = keyGeneration
+        DispatchQueue.main.asyncAfter(deadline: .now() + debounce) { [weak self] in
+            guard let self, self.keyGeneration == gen else { return }   // a newer key superseded us
+            self.checkFocused()
         }
     }
 
@@ -336,7 +356,7 @@ final class TextMonitor: ObservableObject {
         // ?undo
         if lower.hasSuffix("?undo") {
             guard let original = lastOriginal else { flash("Nothing to undo"); return }
-            replaceLastChars(el, count: text.count, with: original)
+            replaceLastChars(el, replacing: text, with: original)
             lastOriginal = nil
             return
         }
@@ -386,22 +406,22 @@ final class TextMonitor: ObservableObject {
         lastOriginal  = clean
 
         let indicator = "⟳ Thinking…"
-        replaceLastChars(el, count: fullText.count, with: indicator)
-        pendingIndicatorLen = indicator.count
+        replaceLastChars(el, replacing: fullText, with: indicator)
+        pendingIndicator = indicator
 
         Task {
             do {
                 let result = try await callGroq(text: clean, instruction: instruction, apiKey: key)
                 if let current = focusedElement() {
-                    replaceLastChars(current, count: pendingIndicatorLen, with: result)
+                    replaceLastChars(current, replacing: pendingIndicator, with: result)
                 }
                 flash("Done ✓")
                 isProcessing = false
             } catch {
                 if let current = focusedElement() {
-                    replaceLastChars(current, count: pendingIndicatorLen, with: clean)
+                    replaceLastChars(current, replacing: pendingIndicator, with: clean)
                 }
-                flash("Error — try again")
+                flash("⚠ " + friendlyError(error))
                 isProcessing = false
                 lastOriginal = nil
             }
@@ -410,9 +430,13 @@ final class TextMonitor: ObservableObject {
 
     // MARK: – Text replacement
 
-    /// Replaces the last `count` characters before the cursor with `newText`.
+    /// Replaces `old` (the text immediately before the cursor) with `newText`.
     /// Tries three strategies in order: direct value set → AX range selection + paste → clipboard fallback.
-    private func replaceLastChars(_ el: AXUIElement, count: Int, with newText: String) {
+    /// AX ranges are UTF-16 offsets, so strategy 2 must count `old.utf16` — using Character
+    /// counts selected the wrong span whenever the text contained emoji or other non-BMP chars.
+    private func replaceLastChars(_ el: AXUIElement, replacing old: String, with newText: String) {
+        let count     = old.count
+        let utf16Count = old.utf16.count
 
         // Strategy 1 — direct AX value (native apps: Notes, Mail, TextEdit, etc.)
         if let current = directValue(el) {
@@ -432,8 +456,8 @@ final class TextMonitor: ObservableObject {
             var cur = CFRange(location: 0, length: 0)
             AXValueGetValue(sv as! AXValue, .cfRange, &cur)
 
-            var sel = CFRange(location: max(0, cur.location - count),
-                              length: min(count, cur.location))
+            var sel = CFRange(location: max(0, cur.location - utf16Count),
+                              length: min(utf16Count, cur.location))
             if let selVal = AXValueCreate(.cfRange, &sel),
                AXUIElementSetAttributeValue(el, kAXSelectedTextRangeAttribute as CFString, selVal) == .success {
                 paste(newText)
@@ -487,6 +511,7 @@ final class TextMonitor: ObservableObject {
         dn?.flags = flags
         dn?.post(tap: .cgAnnotatedSessionEventTap)
         let up  = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: false)
+        up?.flags = flags
         up?.post(tap: .cgAnnotatedSessionEventTap)
     }
 
