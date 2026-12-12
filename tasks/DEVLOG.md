@@ -3,6 +3,39 @@
 
 ---
 
+## 2026-12-12 · Claude Opus 5.5 · macOS bug sweep + ?simplify/?joke parity
+
+**Mode:** Researcher + Builder
+
+**Did:**
+- User asked to install on their Mac, find bugs, fix and reinstall. Mac was not connected to the cloud session, so did a code review + CI compile instead; install left to the user.
+- `TextMonitor.onKey`: replaced leading throttle (dropped the last key of fast-typed triggers → `?fix` sometimes never fired) with a trailing debounce (generation counter, 120 ms).
+- `TextMonitor.replaceLastChars`: now takes the replaced string; AX range selection uses UTF-16 length (Character count selected the wrong span when text had emoji).
+- Hotkey/menu flows set `isProcessing` up front so the typing monitor can't race the synthetic Cmd+A/C/V; all early-exit paths reset it.
+- ⌃⇧Space hotkey now honours custom commands; `lastActiveApp` seeded at launch so menu commands work before any app switch; synthetic key-up events carry modifier flags.
+- `GroqAPI.swift`: strict "transformer" system prompt ported from Android; `friendlyError()` gives specific status (invalid key / rate limit / timeout / offline).
+- Ported `?simplify` and `?joke` to macOS (`TextMonitor.triggers`, menu bar, Settings list).
+- New `.github/workflows/macos-build-check.yml`: compile-only check on non-main branch pushes touching `macos/`. Run 49004721308 ✅.
+
+**State:**
+- macOS: ✅ Compiles in CI. Not yet run on a real Mac after these changes.
+- Android/Windows: untouched. Windows still lacks `?simplify`/`?joke`.
+
+**Decided:**
+- Compile-only branch CI for macOS since cloud-session agents can't build Swift/Cocoa on Linux.
+- Left pre-existing Swift warnings (unused `activate()` result, Sendable mutation in workspace observer) — harmless in Swift 5 mode.
+
+**Next:**
+- User to install + test on Mac (Accessibility permission must be re-granted after replacing the binary — L-003).
+- Port `?simplify`/`?joke` to Windows; multi-provider for macOS/Windows.
+
+**Modified:**
+- `macos/TypeShiftMac/TextMonitor.swift`, `GroqAPI.swift`, `TypeShiftMacApp.swift`, `SettingsView.swift`
+- `.github/workflows/macos-build-check.yml` (new)
+- `CONTEXT.md`, `tasks/todo.md`, `tasks/DEVLOG.md`
+
+---
+
 ## 2026-06-17 · Claude Opus 4.8 · Fix recurring release failures + Windows compile errors
 
 **Mode:** Researcher + Builder
