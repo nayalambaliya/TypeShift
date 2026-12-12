@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nayal.aikeyboard.data.AppearancePreference
 import com.nayal.aikeyboard.design.LensTheme
 import com.nayal.aikeyboard.ui.AppViewModel
+import com.nayal.aikeyboard.ui.DemoMode
 import com.nayal.aikeyboard.ui.TypeShiftRoot
 
 class MainActivity : ComponentActivity() {
@@ -22,7 +23,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        setContent()
+        if (savedInstanceState == null) DemoMode.apply(intent, vm)
+        showUi()
     }
 
     override fun onResume() {
@@ -31,7 +33,7 @@ class MainActivity : ComponentActivity() {
         vm.refreshServiceState()
     }
 
-    private fun setContent() = androidx.activity.compose.setContent {
+    private fun showUi() = setContent {
         val settings by vm.settings.state.collectAsStateWithLifecycle()
         val dark = when (settings.appearance) {
             AppearancePreference.System -> isSystemInDarkTheme()

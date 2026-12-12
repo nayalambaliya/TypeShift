@@ -22,9 +22,14 @@ class ActivityRepository(private val file: File?) {
     private val _items = MutableStateFlow<List<ActivityItem>>(emptyList())
     val items: StateFlow<List<ActivityItem>> = _items.asStateFlow()
     private var saveJob: Job? = null
+    @Volatile private var seeded = false
 
     init {
-        if (file != null) scope.launch { _items.value = load(file) }
+        // Merge rather than assign: anything added before the file finished loading is kept.
+        if (file != null) scope.launch {
+            val loaded = load(file)
+            if (!seeded) _items.update { current -> (current + loaded).distinctBy { it.id }.take(CAPACITY) }
+        }
     }
 
     fun add(item: ActivityItem) {
@@ -44,11 +49,13 @@ class ActivityRepository(private val file: File?) {
 
     /** Replaces everything (screenshots / demo only; never persisted). */
     fun seed(items: List<ActivityItem>) {
+        seeded = true
         _items.value = items
     }
 
     private fun scheduleSave() {
         val target = file ?: return
+        if (seeded) return
         saveJob?.cancel()
         saveJob = scope.launch {
             delay(400)
