@@ -213,7 +213,11 @@ def kotlin_tokens(t: dict) -> str:
     L = [HEADER.format(src="tokens.json"), f"package {KOTLIN_PKG}\n",
          "import androidx.compose.ui.graphics.Color",
          "import androidx.compose.ui.unit.dp",
-         "import androidx.compose.ui.unit.sp\n",
+         "import androidx.compose.ui.unit.sp",
+         "import com.nayal.aikeyboard.design.ElevationSpec",
+         "import com.nayal.aikeyboard.design.GlassSpec",
+         "import com.nayal.aikeyboard.design.SpringSpec",
+         "import com.nayal.aikeyboard.design.TypeSpec\n",
          "/** Design tokens. Edit shared/tokens.json, not this file. */",
          "object Tokens {"]
 
@@ -287,7 +291,11 @@ def kotlin_tokens(t: dict) -> str:
 
 
 def kotlin_commands(c: dict) -> str:
-    L = [HEADER.format(src="commands.json"), f"package {KOTLIN_PKG}\n", "object CommandCatalog {"]
+    L = [HEADER.format(src="commands.json"), f"package {KOTLIN_PKG}\n",
+         "import com.nayal.aikeyboard.domain.Command",
+         "import com.nayal.aikeyboard.domain.CommandCategory",
+         "import com.nayal.aikeyboard.domain.SpecialCommandInfo\n",
+         "object CommandCatalog {"]
     L.append(f"    const val SYSTEM_PROMPT_TEMPLATE = {kotlin_str(c['systemPrompt'])}")
     L.append(f"    const val TRANSLATE_INSTRUCTION_TEMPLATE = {kotlin_str(c['translateInstruction'])}")
     L.append(f"    const val DEFAULT_COMMAND_ID = {kotlin_str(c['defaultCommandId'])}\n")
@@ -338,7 +346,9 @@ def kotlin_icons(c: dict) -> str:
 
 
 def kotlin_providers(p: dict) -> str:
-    L = [HEADER.format(src="providers.json"), f"package {KOTLIN_PKG}\n", "object ProviderCatalog {"]
+    L = [HEADER.format(src="providers.json"), f"package {KOTLIN_PKG}\n",
+         "import com.nayal.aikeyboard.domain.ProviderPreset\n",
+         "object ProviderCatalog {"]
     L.append(f"    const val DEFAULT_PROVIDER_ID = {kotlin_str(p['defaultProviderId'])}")
     L.append(f"    const val TEMPERATURE_DEFAULT = {f(p['temperature']['default'])}f")
     L.append(f"    const val TEMPERATURE_MIN = {f(p['temperature']['min'])}f")

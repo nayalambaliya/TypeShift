@@ -2,6 +2,8 @@
 
 package com.nayal.aikeyboard.generated
 
+import com.nayal.aikeyboard.domain.ProviderPreset
+
 object ProviderCatalog {
     const val DEFAULT_PROVIDER_ID = "groq"
     const val TEMPERATURE_DEFAULT = 0.7f

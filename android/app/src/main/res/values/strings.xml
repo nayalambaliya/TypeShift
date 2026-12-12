@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">TypeShift</string>
-    <string name="accessibility_service_description">Watches for trigger commands like ?fix or ?improve and replaces your text using AI.</string>
+    <string name="accessibility_service_summary">Rewrite text in any app by typing a command like ?fix</string>
+    <string name="accessibility_service_description">TypeShift watches the text field you are typing in for a command at the end of your text, such as ?fix or ?formal. When it sees one, it sends that text to the AI provider you chose and replaces it with the result. It never reads password fields, and nothing is sent until you type a command.</string>
 </resources>

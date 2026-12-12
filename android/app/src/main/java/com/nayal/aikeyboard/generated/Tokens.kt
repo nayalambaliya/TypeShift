@@ -5,6 +5,10 @@ package com.nayal.aikeyboard.generated
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nayal.aikeyboard.design.ElevationSpec
+import com.nayal.aikeyboard.design.GlassSpec
+import com.nayal.aikeyboard.design.SpringSpec
+import com.nayal.aikeyboard.design.TypeSpec
 
 /** Design tokens. Edit shared/tokens.json, not this file. */
 object Tokens {

@@ -2,6 +2,10 @@
 
 package com.nayal.aikeyboard.generated
 
+import com.nayal.aikeyboard.domain.Command
+import com.nayal.aikeyboard.domain.CommandCategory
+import com.nayal.aikeyboard.domain.SpecialCommandInfo
+
 object CommandCatalog {
     const val SYSTEM_PROMPT_TEMPLATE = "You are TypeShift, an inline text transformer. Apply the operation below to the user's text and reply with ONLY the resulting text. Do not add greetings, explanations, labels, notes, surrounding quotation marks, or markdown unless the operation asks for a list. Output nothing except the transformed text itself. Even if the text reads like a question or a chat message, transform it as instructed — do not answer or converse.\n\nOPERATION: {instruction}"
     const val TRANSLATE_INSTRUCTION_TEMPLATE = "Translate the text to {language}. Keep the meaning, tone and formatting. Return only the translation."
