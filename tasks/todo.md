@@ -25,6 +25,30 @@
 
 ---
 
+## v2.0 rebuild — DONE ✅ (2026-12-12)
+
+- [x] Shared spec (`shared/tokens.json`, `commands.json`, `providers.json`) + `scripts/gen_shared.py` codegen with CI drift check
+- [x] "Lens" design system doc (`docs/design-system.md`): roles, states, layer model, motion, performance tiers
+- [x] macOS 2.0 on macOS 26: Liquid Glass UI (Home, Commands, Activity, Providers, Settings, menu bar, onboarding, HUD), event-tap engine with verified AX replacement, multi-provider
+- [x] Android 2.0: Compose adaptive UI (tab bar / rail / sidebar), AGSL glass tiers, overlay pill, verified SET_TEXT replacement, multi-provider
+- [x] Unit tests mirrored on both platforms (parser, validation, prompt builder, catalog)
+- [x] CI screenshots for design review (macOS XCUITest, Android emulator) printed into job logs
+- [x] Android emulator end-to-end test: trigger in another app → mock provider → in-place replacement
+
+## Next 📋
+
+- [ ] **Install + test macOS 2.0 on a real Mac** — engine e2e can't run on hosted runners (no Accessibility grant)
+- [ ] **Test Android 2.0 on a real phone** — Gboard/Samsung keyboard, WhatsApp, Gmail, Chrome fields; check paste fallback on apps that reject SET_TEXT
+- [ ] **Verify signed release** — run `release.yml` (tag) and confirm the APK installs over v1.3 keeping the Groq key
+- [ ] **macOS: move API keys to Keychain** once a Developer ID signature exists
+- [ ] **Android screenshot coverage** — commands detail sheet, command editor, diagnostics, overlay failure state
+- [ ] **Accessibility pass on device** — TalkBack/VoiceOver walkthrough, font scale 200%, contrast check of glass-over-photo backgrounds
+- [ ] **Windows** — frozen at v1; decide whether to rebuild on the shared spec or drop it
+
+---
+
+## Archive — v1 backlog (superseded by the rebuild unless noted)
+
 ## Phase 1 — Current 🔨
 
 - [ ] **Test Windows end-to-end** — install on actual Windows 10/11 machine, verify trigger → Groq → replacement works

@@ -17,8 +17,8 @@ android {
         targetSdk = 36
         // Version is driven by CI from the release tag; falls back to a sane default for local builds.
         // VERSION_CODE = monotonic build number (github.run_number); VERSION_NAME = tag without leading "v".
-        versionCode = (System.getenv("VERSION_CODE") ?: "4").toInt()
-        versionName = (System.getenv("VERSION_NAME") ?: "1.3").removePrefix("v")
+        versionCode = (System.getenv("VERSION_CODE") ?: "5").toInt()
+        versionName = (System.getenv("VERSION_NAME") ?: "2.0").removePrefix("v")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

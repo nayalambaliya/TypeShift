@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -135,6 +136,7 @@ private fun PillAction(icon: @Composable () -> Unit, label: String, onClick: () 
         Modifier
             .size(Tokens.Layout.minTouchTarget)
             .clip(RoundedCornerShape(50))
+            .focusProperties { canFocus = false }   // never steal focus from the field being typed in
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { this.contentDescription = label },
         contentAlignment = Alignment.Center,
@@ -146,6 +148,7 @@ private fun PillTextAction(text: String, color: Color, onClick: () -> Unit, icon
     Row(
         Modifier
             .clip(RoundedCornerShape(50))
+            .focusProperties { canFocus = false }
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = Tokens.Space.m, vertical = Tokens.Space.m),
         verticalAlignment = Alignment.CenterVertically,

@@ -25,25 +25,28 @@
 ### Android
 - Never modify the package name `com.nayal.aikeyboard`
 - Never rename SharedPreferences key `"gemini_api_key"` — legacy name that stores the Groq key; renaming breaks existing users
-- Build validation: `cd android && ./gradlew assembleDebug`
+- Build validation: `cd android && ./gradlew assembleDebug testDebugUnitTest` (no SDK in cloud sessions — push and read `android-build-check.yml` logs)
 - Custom commands: SharedPreferences `"custom_commands"` (JSON array in `"ai_keyboard_prefs"`)
 - Temperature: SharedPreferences `"ai_temperature"` (Float, default 0.7)
 
 ### macOS
-- Run `xcodegen generate` before building if `project.yml` changed
-- Never commit `macos/build/` or `DerivedData/`
-- Do NOT gitignore `TypeShiftMac.xcodeproj/` — it's committed and needed for CI
-- App is unsigned — distribution requires `xattr -cr TypeShift.app` or Right-click → Open
-- API key: `UserDefaults.standard` key `"groq_api_key"`
+- macOS 26+ only (Liquid Glass APIs). Swift 6, MainActor default isolation, strict concurrency.
+- Always run `xcodegen generate` before building — `macos/TypeShift.xcodeproj/` is generated and gitignored (v2 change; CI generates it)
+- Scheme and target: `TypeShift`. Bundle id `com.nayal.typeshift.mac` — never change it
+- Never commit `macos/build/`, `DerivedData/` or `xcuserdata/`
+- App is unsigned — distribution requires `xattr -cr TypeShift.app` or Right-click → Open, then re-granting Accessibility
+- API key: `UserDefaults.standard` key `"groq_api_key"` (other providers `api_key_<id>`)
 - Temperature: `UserDefaults.standard` key `"ai_temperature"` (Double)
 
-### Windows
+### Windows (frozen at v1 — fix only if asked)
 - Build must be done on Windows or via GitHub Actions (WPF cannot compile on macOS/Linux)
 - Build validation: `dotnet build windows/TypeShift.csproj -c Release`
 - Settings: `%APPDATA%\TypeShift\settings.json`
 - Custom commands: `%APPDATA%\TypeShift\custom_commands.json`
 
 ### Cross-platform
+- Commands, providers and design tokens live in `shared/*.json`; run `python3 scripts/gen_shared.py` and commit the generated files with the JSON (CI runs `--check`)
+- Keep the macOS and Android `TriggerParser` (and their tests) behaviourally identical
 - Any new trigger command must be added to ALL THREE platforms simultaneously — or explicitly documented as intentional divergence in DEVLOG and `CONTEXT.md`'s command registry table
 - Trigger strings are user-facing identifiers — never change them
 - When changing the Groq model, note it in DEVLOG with reasoning
@@ -56,6 +59,7 @@
 - Commits: conventional commits — `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`
 - Never commit API keys, keystore files (`.jks`), `.env`, or anything in `android/app/keystore*`
 - Always `git status` before staging — watch for accidental large files
+- Check `git diff --cached --stat` before every commit — staged changes from other work ride along otherwise
 - Prefer specific `git add <file>` over `git add .`
 
 ---
@@ -98,4 +102,6 @@ Before calling any task done:
 - Don't change the Groq model without noting it in DEVLOG
 - Don't rename `"gemini_api_key"` in Android SharedPreferences
 - Don't build Windows locally from macOS — use GitHub Actions
+- Don't edit `Generated/` / `generated/` files by hand
+- Don't hard-code colors, spacing, radii or timings in UI code — use tokens
 - Don't commit `.xcodeproj/xcuserdata/` or `DerivedData/`

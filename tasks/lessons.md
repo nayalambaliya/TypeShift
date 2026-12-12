@@ -2,6 +2,39 @@
 
 ---
 
+## L-011 · Check the index before every commit
+
+**Problem:** A macOS CI commit (`ec38ce1`) also deleted all old Android sources, because their `git rm` was already staged for the upcoming Android rebuild.
+**Root cause:** `git add <file>` + `git commit` commits everything in the index, not just the files just added.
+**Fix:** The next Android commit restored a building app; history was left as is (already pushed).
+**Prevention rule:** Run `git diff --cached --stat` right before `git commit`. Stage destructive changes (`git rm`) only in the same step as the commit they belong to.
+
+---
+
+## L-012 · Screenshots and test evidence go through the job log
+
+**Problem:** Claude cloud sessions can't download Actions artifacts (blob storage host is blocked), and UI-test runners can't write files to arbitrary paths.
+**Fix:** macOS exports attachments from the `.xcresult`; Android captures with `adb screencap`. Both print base64 JPEGs between `=====SHOT-BEGIN name=====` / `=====SHOT-END name=====` markers; decode from `gh api …/actions/jobs/<id>/logs`.
+**Prevention rule:** Keep images small (JPEG, long side ≤1400 px) — large base64 PNGs got corrupted in the log. ImageMagick is not on `ubuntu-latest`; use ffmpeg.
+
+---
+
+## L-013 · Android glass needs the real surface geometry
+
+**Problem:** The AGSL lens refracted nothing: its `size` uniform was a fixed 4096 px, so the edge band never reached real pixels.
+**Fix:** Build the RenderEffect in `drawWithCache` with the surface's size, corner radius and density.
+**Prevention rule:** Anything shape-dependent in a shader comes from `drawWithCache`/`onSizeChanged`, never constants. Check effects in screenshots, not just compile output.
+
+---
+
+## L-014 · Overlay windows must never take focus
+
+**Problem:** After key events (non-touch mode) the overlay pill's buttons showed focus highlights; in a focusable window they could also steal input from the field being typed in.
+**Fix:** `FLAG_NOT_FOCUSABLE` on the window plus `focusProperties { canFocus = false }` on its buttons. Semantics still expose them to TalkBack.
+**Prevention rule:** Anything drawn over another app must be non-focusable and must never cover the field it reports on (above → below → under the status bar).
+
+---
+
 ## L-009 · Never let multiple workflows write to the same GitHub Release
 
 **Problem:** Releases failed intermittently — "Unexpected error fetching GitHub release for tag…" (HTML error page instead of JSON).

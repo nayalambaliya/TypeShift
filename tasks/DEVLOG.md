@@ -3,6 +3,46 @@
 
 ---
 
+## 2026-12-12 · Claude Opus 5.5 · TypeShift 2.0 — full rebuild (shared spec, macOS 26, Android)
+
+**Mode:** Mixed (Strategic → Builder → Researcher on CI output)
+
+**Did:**
+- User asked to restart the app from scratch with a Liquid Glass design system. Decisions (user): native SwiftUI + Compose with a shared JSON spec, macOS 26+ only, Windows frozen, own AGSL glass on Android (no new dependency).
+- Shared spec: `shared/tokens.json`, `commands.json`, `providers.json`; `scripts/gen_shared.py` generates Swift + Kotlin (`--check` in CI). Design doc `docs/design-system.md` ("Lens": roles, states, layers, motion, tiers).
+- macOS: deleted `macos/TypeShiftMac*`; new `macos/TypeShift/` app (App, Domain, Data, Services, Engine, DesignSystem, UI, Generated). Event tap + AX engine with verified replacement and paste fallback, ⌃⇧Space on selection, HUD panel, menu bar panel, onboarding, multi-provider, activity history, diagnostics. Swift Testing unit tests + XCUITest screenshots.
+- Android: deleted the v1 single-file app; new layered Compose app (domain/data/service/engine/design/ui) with adaptive shell, overlay pill, AGSL lens (Full/Reduced/Solid tiers), multi-provider, JVM unit tests. Debug-only `DemoMode` launch extras.
+- CI: `macos-build-check.yml` (macos-26: drift check, tests, release zip, screenshots); new `android-build-check.yml` (build, unit tests, emulator screenshots in 3 width classes, end-to-end trigger test against `scripts/mock_llm.py`). Screenshots printed as base64 in job logs (L-012).
+- Fixes from screenshot review: brand tint on macOS, non-wrapping trigger chips, honest provider status; Android AGSL size uniform (L-013), light-mode status bar icons, glass rim fading to nothing in dark, header action alignment, overlay pill covering the edited text and showing focus rings (L-014), async history load overwriting new items.
+- Docs: rewrote `CONTEXT.md`; updated `AGENTS.md` (xcodeproj now generated + gitignored, scheme `TypeShift`, shared spec rules), `tasks/todo.md`, `tasks/lessons.md` (L-011…L-014); corrected design-doc claims that weren't implemented.
+
+**State:**
+- macOS: ✅ builds on macos-26 with zero Swift warnings, 20 unit tests pass, screenshots reviewed. ❌ Not run on a real Mac; engine e2e untested (needs an Accessibility grant).
+- Android: ✅ builds, unit tests pass, emulator screenshots reviewed, **e2e PASS** (Settings search field: `helo wrld ?fix` → mock provider → "Hello world." in place, Working + Success pills captured). ❌ Not run on a physical phone.
+- Windows: 🧊 unchanged v1.
+
+**Decided:**
+- Groq default model unchanged (`llama-3.3-70b-versatile`).
+- All v1 storage keys kept (`gemini_api_key`, `groq_api_key`, `ai_temperature`, `custom_commands`, bundle id, package) so upgrades keep settings; new keys are additive.
+- macOS keys stay in UserDefaults until a stable signature exists (Keychain would prompt after every ad-hoc rebuild).
+- `macos/TypeShift.xcodeproj` is no longer committed; CI runs `xcodegen generate`.
+- Removed the unused google-fonts dependency on Android; no dependencies added.
+- History: `ec38ce1` accidentally carried the staged Android deletions; not rewritten (pushed). See L-011.
+
+**Next:**
+- Install macOS 2.0 on the user's Mac (`xattr -cr`, re-grant Accessibility) and test real apps.
+- Install the Android debug/release APK on a phone; test common keyboards/apps.
+- Tag a release once both are verified on hardware.
+
+**Modified:**
+- `shared/*` (new), `scripts/gen_shared.py`, `scripts/gen_icon.py`, `scripts/android_screenshots.sh`, `scripts/mock_llm.py`
+- `macos/project.yml`, `macos/TypeShift/**` (new), `macos/TypeShiftTests/**`, `macos/TypeShiftUITests/**`; removed `macos/TypeShiftMac/**`, `macos/TypeShiftMac.xcodeproj`
+- `android/app/build.gradle.kts`, `AndroidManifest.xml`, `res/values*/`, `res/xml/accessibility_service_config.xml`, `android/app/src/main/java/com/nayal/aikeyboard/**` (rewritten), `android/app/src/test/**`; removed v1 sources, IME resources, example tests
+- `.github/workflows/macos-build-check.yml`, `.github/workflows/android-build-check.yml` (new), `.github/workflows/release.yml`, `.gitignore`
+- `docs/design-system.md`, `docs/icon-preview.png`, `CONTEXT.md`, `AGENTS.md`, `tasks/todo.md`, `tasks/lessons.md`, `tasks/DEVLOG.md`
+
+---
+
 ## 2026-12-12 · Claude Opus 5.5 · macOS bug sweep + ?simplify/?joke parity
 
 **Mode:** Researcher + Builder

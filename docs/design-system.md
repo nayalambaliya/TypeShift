@@ -12,9 +12,9 @@ This document explains *how* to use those values. Components never hard-code col
 |---|---|
 | **Lensing, not scattering.** Glass bends and concentrates light from behind; older "frosted" materials only blur it. | Lensing roles refract the backdrop near their edges (macOS: system `glassEffect`; Android 13+: our AGSL shader). Blur alone is the *fallback*, not the effect. |
 | **Glass is a layer, not a style.** It belongs to the navigation/control layer floating above content. No glass on content, no glass on glass. | Only `navigation`, `floating`, `modal`, `elevated`, `primary` lens. Content uses `subtle` (opaque-ish surface) or nothing. Never nest lensing roles. |
-| **Adaptive.** Tint and contrast shift with what's behind. | Each role has separate light/dark tint opacity; the macOS system material adapts automatically; Android samples backdrop luminance (§6). |
+| **Adaptive.** Tint and contrast shift with what's behind. | Each role has separate light/dark tint opacity; the macOS system material adapts automatically. Android uses fixed per-theme tints (backdrop-luminance adaptation is not implemented yet). |
 | **Thickness scales with size.** Bigger glass reads thicker. | Larger roles (`modal`, `navigation`) have more blur + tint, less refraction; small `floating` controls refract most. |
-| **Specular light + motion.** Highlights respond to interaction; elements "light up" when touched. | Rim highlight from a fixed top-leading light; pressed state raises highlight + refraction (§4). |
+| **Specular light + motion.** Highlights respond to interaction; elements "light up" when touched. | Rim highlight from a fixed top-leading light. macOS: system glass reacts to interaction. Android: pressed state scales to 0.97 and tints; highlight/refraction changes on press are specified (§4) but not implemented yet. |
 | **Materialize, don't fade.** | Appear/disappear animates refraction + scale from 0.96 with a short opacity ramp (§7). |
 
 ## 2. Layer model
@@ -71,7 +71,7 @@ Contrast: `textPrimary`/`textSecondary` meet WCAG AA (≥4.5:1) on `backgroundBa
 
 ## 6. Adaptivity & accessibility
 
-- **Reduce Transparency / Increase Contrast** (macOS: automatic via system glass; Android: `GlassQuality.Solid`) → opaque `backgroundElevated` + 1px separator rim.
+- **Reduce Transparency / Increase Contrast** — macOS: automatic via system glass. Android has no system "reduce transparency" switch; the Solid tier (API ≤ 30) is the opaque fallback, and Battery Saver drops to the Reduced tier. A high-contrast-text check is not implemented yet.
 - **Reduce Motion** → springs become `reducedMotion` (140 ms) crossfades; no scale/refraction animation.
 - **Dynamic Type / font scale** → all text uses token styles mapped to platform text styles; layouts reflow, never truncate primary labels.
 - **Targets**: Android ≥48dp, macOS ≥28pt pointer targets.

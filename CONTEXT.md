@@ -1,276 +1,207 @@
 # TypeShift — Project Context
 
-**What it is:** A cross-platform AI writing assistant that rewrites text in-place inside any app using trigger commands (e.g. typing `?fix` then Space) — no copy/paste, no switching apps.
+**What it is:** A cross-platform AI writing assistant that rewrites text in place inside any app.
+Type text, end it with a trigger such as `?fix`, and the text is replaced by the AI's rewrite —
+no copy/paste, no app switching. Works with any OpenAI-compatible provider (Groq by default).
+
+**Version:** 2.0 (full rebuild, December 2026). v1 code is gone; git history before `d4b4f22` is the reference.
 
 ---
 
 ## Platform Matrix
 
-| Platform | Status | Entry Point | Trigger Mechanism |
-|---|---|---|---|
-| Android | ✅ Shipped (v1.3) | AccessibilityService | `TYPE_VIEW_TEXT_CHANGED` event |
-| macOS | ✅ Shipped | NSMenuBarExtra menu bar app | Global NSEvent key monitor + AX reading |
-| Windows | ⚠️ Built, untested | System tray (NotifyIcon) | `SetWindowsHookEx` WH_KEYBOARD_LL |
-| iOS | ❌ Removed | — | — |
+| Platform | Status | Entry point | Trigger mechanism | Min OS |
+|---|---|---|---|---|
+| macOS | ✅ v2.0 | SwiftUI `MenuBarExtra` + main window | `CGEventTap` (listen-only) + AX read/write; ⌃⇧Space hotkey on a selection | macOS 26 Tahoe |
+| Android | ✅ v2.0 | `AiAccessibilityService` + Compose app | `TYPE_VIEW_TEXT_CHANGED` | Android 8.0 (API 26) |
+| Windows | 🧊 Frozen at v1 | System tray (WPF) | `SetWindowsHookEx` WH_KEYBOARD_LL | Windows 10 |
+| iOS | ❌ Removed | — | — | — |
+
+Windows is intentionally frozen (decision 2026-12-12): it keeps v1 code and the v1 command set,
+and is still built by `release.yml`. It does not use the shared spec.
 
 ---
 
-## Repo Layout
+## Architecture
+
+**Shared spec → generated code → native presentation.** No cross-platform UI runtime.
 
 ```
-TypeShift/
-├── android/                    Kotlin + Jetpack Compose
-│   └── app/src/main/java/com/nayal/aikeyboard/
-│       ├── MainActivity.kt         4-tab UI (Aurora design)
-│       ├── AiAccessibilityService.kt  Core trigger detection + Groq calls
-│       ├── AiKeyboardService.kt    Legacy IME stub (unused, kept for manifest)
-│       └── ui/                     Shared UI components
-├── macos/
-│   ├── project.yml                 XcodeGen spec (ALWAYS run xcodegen before building)
-│   ├── TypeShiftMac.xcodeproj/     Generated — never edit directly
-│   └── TypeShiftMac/
-│       ├── TypeShiftMacApp.swift   App entry + NSMenuBarExtra
-│       ├── AppDelegate.swift       App delegate
-│       ├── TextMonitor.swift       Core trigger detection + AX reading + Groq calls
-│       ├── GroqAPI.swift           callGroq() async function
-│       ├── SettingsView.swift      4-tab settings window (TabView)
-│       ├── Info.plist              Bundle metadata
-│       └── TypeShiftMac.entitlements  app-sandbox: false
-├── windows/
-│   ├── TypeShift.csproj            .NET 8, UseWPF + UseWindowsForms
-│   ├── App.xaml / App.xaml.cs      Dark theme resources + tray icon
-│   ├── MainWindow.xaml / .cs       4-tab WPF window
-│   ├── CommandDialog.xaml / .cs    Add/edit custom command dialog
-│   ├── Core/
-│   │   ├── KeyboardHook.cs         SetWindowsHookEx WH_KEYBOARD_LL
-│   │   ├── TextProcessor.cs        Trigger detection + clipboard replacement
-│   │   ├── GroqApi.cs              HttpClient Groq calls
-│   │   └── Settings.cs             JSON settings in %APPDATA%\TypeShift\
-│   └── Models/
-│       └── CustomCommand.cs        Model + JSON store in %APPDATA%\TypeShift\
-├── assets/                         Brand assets (logo, etc.)
-├── .github/workflows/
-│   ├── release-android.yml         Builds debug APK + uploads to GitHub Release
-│   └── release-windows.yml         Builds self-contained EXE + uploads to GitHub Release
-├── CONTEXT.md                      ← this file
-├── AGENTS.md                       AI agent behavioral contract
-└── tasks/
-    ├── DEVLOG.md                   Session log (agents write, newest first)
-    ├── todo.md                     Phased task list
-    └── lessons.md                  Hard-won lessons
+shared/
+  tokens.json      design tokens: palette (light/dark), type, space, radii, elevation, motion, glass roles
+  commands.json    built-in commands, categories, system prompt, translate template
+  providers.json   provider presets, timeouts, temperature default, legacy key names
+scripts/gen_shared.py   → macos/TypeShift/Generated/*.swift, android/.../generated/*.kt
+                          (--check fails CI if generated files are stale)
 ```
 
+Edit the JSON, run `python3 scripts/gen_shared.py`, and commit both. Never edit `Generated/` by hand.
+
+Both apps use the same layers:
+
+| Layer | macOS (`macos/TypeShift/`) | Android (`android/app/src/main/java/com/nayal/aikeyboard/`) |
+|---|---|---|
+| Domain (pure, unit-tested) | `Domain/` TriggerParser, PromptBuilder, Command | `domain/` TriggerParser, PromptBuilder, Models |
+| Data | `Data/` SettingsStore, CommandLibrary, ActivityStore, DiagnosticsLog | `data/` SettingsRepository, CommandRepository, ActivityRepository, DiagnosticsLog |
+| Service | `Services/ProviderClient.swift` (URLSession) | `service/ProviderClient.kt` (HttpURLConnection) |
+| Engine | `Engine/` KeyEventTap, AXElement, TextReplacer, TransformEngine, GlobalHotKey | `engine/` TransformEngine, TextReplacer, OverlayController/OverlayPill |
+| Design system | `DesignSystem/` Glass (system `glassEffect`), Motion, components | `design/` Glass (AGSL lens), Motion, Theme, Components |
+| UI | `UI/` Home, Commands, Activity, Providers, Settings, MenuBar, Onboarding, HUD | `ui/` Shell (adaptive), screens/, AppViewModel |
+| Wiring | `App/AppModel.swift` | `TypeShiftApplication.kt` (`AppContainer`, manual DI) |
+
+The trigger parsers are line-for-line ports of each other, and their unit tests mirror each other
+(`macos/TypeShiftTests/TriggerParserTests.swift`, `android/app/src/test/.../TriggerParserTest.kt`).
+Ranges are UTF-16 on both platforms.
+
+**Replacement strategy:**
+- macOS: AX `kAXSelectedTextRange` + `kAXSelectedText` write, verified by reading back → fallback select + ⌘V paste with pasteboard restore → result copied.
+- Android: `ACTION_SET_TEXT` + caret, verified → select + `ACTION_PASTE` with clipboard restore → result copied.
+
+**Undo:** typing `?undo` right after a transform restores the original; the HUD/pill also has an Undo button.
+
 ---
 
-## Tech Stack
+## AI Provider Integration
 
-| | Android | macOS | Windows |
-|---|---|---|---|
-| Language | Kotlin | Swift 5.9 | C# (.NET 8) |
-| UI | Jetpack Compose + Material 3 | SwiftUI + AppKit | WPF |
-| Min OS | Android 7.0 (API 24) | macOS 13.0 Ventura | Windows 10 |
-| Build tool | Gradle (gradlew) | XcodeGen + xcodebuild | dotnet |
-| Package | `com.nayal.aikeyboard` | `com.nayal.typeshift.mac` | `TypeShift` namespace |
+- OpenAI-compatible `POST …/chat/completions`, non-streaming.
+- Presets (`shared/providers.json`): Groq (default), OpenAI, OpenRouter, Together, DeepSeek, Mistral, Local (Ollama/LM Studio), Custom.
+- Default model: Groq `llama-3.3-70b-versatile` (unchanged from v1).
+- Timeouts: connect 15 s, request 30 s (both platforms, from the spec).
+- Prompt: system message = `commands.json` `systemPrompt` with `{instruction}`; user message = the text. Output is cleaned (code fences, "Here's…:" preambles, wrapping quotes) by `PromptBuilder.cleanOutput`.
 
----
+**Storage (keys kept from v1 so upgrades keep settings):**
 
-## Groq API Integration
-
-- **Endpoint:** `https://api.groq.com/openai/v1/chat/completions`
-- **Model:** `llama-3.3-70b-versatile`
-- **Timeout:** Android 30s read / macOS 20s / Windows 30s
-- **Streaming:** No — all platforms use blocking/async single response
-- **Error handling:** On failure, restores original text + shows toast/status message
-
-**Prompt structure:**
-
-| Platform | System message | User message |
+| | macOS (`UserDefaults.standard`) | Android (`SharedPreferences "ai_keyboard_prefs"`) |
 |---|---|---|
-| Android | None — instruction folded into user message | `"[instruction]\n\nText:\n[text]"` |
-| macOS | `instruction` as `role: system` | `text` as `role: user` |
-| Windows | `instruction` as `role: system` | `text` as `role: user` |
+| Groq API key | `groq_api_key` | `gemini_api_key` ⚠️ legacy name — never rename |
+| Other providers' keys | `api_key_<id>` | `key_<id>` |
+| Model / endpoint overrides | `model_<id>`, `endpoint_<id>` | `model_<id>`, `endpoint_<id>` |
+| Selected provider | `provider_id` | `selected_provider` |
+| Temperature | `ai_temperature` (Double, 0.7) | `ai_temperature` (Float, 0.7) |
+| Custom commands | `custom_commands` (JSON Data) | `custom_commands` (JSON string) |
+| Trigger scope | `trigger_scope` | `trigger_scope` |
+| Onboarding done | `onboarding_completed_v2` | `onboarding_completed_v2` |
+| Activity history | `~/Library/Application Support/TypeShift/activity.json` | `filesDir/activity.json` |
 
-**API key storage:**
+macOS keys are in UserDefaults, not the Keychain, on purpose: the app is ad-hoc signed, and each
+rebuild changes the signature, which would make Keychain items prompt on every update.
 
-| Platform | Storage | Key name | ⚠️ Gotcha |
-|---|---|---|---|
-| Android | `SharedPreferences("ai_keyboard_prefs")` | `"gemini_api_key"` | Legacy name — DO NOT rename or users lose their key |
-| macOS | `UserDefaults.standard` | `"groq_api_key"` | — |
-| Windows | `%APPDATA%\TypeShift\settings.json` | `ApiKey` field | — |
-
-**Temperature storage:**
-
-| Platform | Key | Default |
-|---|---|---|
-| Android | SharedPreferences `"ai_temperature"` (Float) | 0.7f |
-| macOS | UserDefaults `"ai_temperature"` (Double) | 0.7 |
-| Windows | `%APPDATA%\TypeShift\settings.json` `Temperature` field | 0.7 |
+Custom command JSON (same on every platform): `[{"id":"…","trigger":"?foo","name":"Foo","prompt":"…"}]`.
 
 ---
 
 ## Command Registry
 
-### Built-in triggers
+Source of truth: `shared/commands.json`. Trigger strings are user-facing — never change them.
 
-| Trigger | Instruction summary | Android | macOS | Windows |
+| Trigger | Title | macOS | Android | Windows (v1) |
 |---|---|---|---|---|
-| `?fix` | Fix grammar & spelling | ✅ | ✅ | ✅ |
-| `?improve` | Improve clarity | ✅ | ✅ | ✅ |
-| `?formal` | Professional tone | ✅ | ✅ | ✅ |
-| `?casual` | Friendly tone | ✅ | ✅ | ✅ |
-| `?shorter` | Make concise | ✅ | ✅ | ✅ |
+| `?fix` | Fix | ✅ | ✅ | ✅ |
+| `?improve` | Improve | ✅ | ✅ | ✅ |
+| `?simplify` | Simplify | ✅ | ✅ | ❌ |
+| `?shorter` | Shorten | ✅ | ✅ | ✅ |
 | `?longer` | Expand | ✅ | ✅ | ✅ |
-| `?emoji` | Add emojis | ✅ | ✅ | ✅ |
-| `?reply` | Write a reply | ✅ | ✅ | ✅ |
-| `?human` | Sound more human | ✅ | ✅ | ✅ |
-| `?hinglish` | Hindi+English mix | ✅ | ✅ | ✅ |
-| `?roast` | Funny roast | ✅ | ✅ | ✅ |
-| `?tweet` | Shrink to tweet | ✅ | ✅ | ✅ |
-| `?bullet` | Bullet points | ✅ | ✅ | ✅ |
-| `?subject` | Email subject line | ✅ | ✅ | ✅ |
-| `?eli5` | Explain like I'm 5 | ✅ | ✅ | ✅ |
-| `?tldr` | One-line summary | ✅ | ✅ | ✅ |
-| `?headline` | Catchy headline | ✅ | ✅ | ✅ |
-| `?simplify` | Simplify text | ✅ | ✅ | ❌ |
-| `?joke` | Tell a joke | ✅ | ✅ | ❌ |
-| `?undo` | Restore original | ✅ | ✅ | ✅ |
-| `?translate:XX` | Translate to language | ✅ | ✅ | ✅ |
+| `?formal` | Formal | ✅ | ✅ | ✅ |
+| `?casual` | Casual | ✅ | ✅ | ✅ |
+| `?human` | Humanize | ✅ | ✅ | ✅ |
+| `?hinglish` | Hinglish | ✅ | ✅ | ✅ |
+| `?emoji` | Emojify | ✅ | ✅ | ✅ |
+| `?reply` | Reply | ✅ | ✅ | ✅ |
+| `?tweet` | Post | ✅ | ✅ | ✅ |
+| `?bullet` | Bullets | ✅ | ✅ | ✅ |
+| `?subject` | Subject line | ✅ | ✅ | ✅ |
+| `?headline` | Headline | ✅ | ✅ | ✅ |
+| `?tldr` | Summarize | ✅ | ✅ | ✅ |
+| `?eli5` | Explain simply | ✅ | ✅ | ✅ |
+| `?roast` | Roast | ✅ | ✅ | ✅ |
+| `?joke` | Joke | ✅ | ✅ | ❌ |
+| `?undo` | Undo last | ✅ | ✅ | ✅ |
+| `?translate:XX` | Translate (code or name, e.g. `fr`, `hindi`) | ✅ | ✅ | ✅ |
 
-**⚠️ Platform divergence:** `?simplify` and `?joke` exist on Android and macOS. Not yet ported to Windows.
-
-### Custom commands storage format
-
-| Platform | Storage | Format |
-|---|---|---|
-| Android | SharedPreferences `"custom_commands"` | JSON array: `[{"id":"…","trigger":"?foo","name":"Foo","prompt":"…"}]` |
-| macOS | UserDefaults key (JSON Data) | Same JSON schema |
-| Windows | `%APPDATA%\TypeShift\custom_commands.json` | Same JSON schema |
+**Intentional divergences:**
+- Windows lacks `?simplify` and `?joke` (frozen at v1).
+- macOS-only: ⌃⇧Space transforms the current selection; menu-bar quick commands.
+- Trigger scope ("current paragraph" vs "entire field") is a v2 setting; Windows keeps its v1 behaviour.
 
 ---
 
-## Design Systems
+## Design System — "Lens" (v2)
 
-### Android — Aurora Palette (v1.3)
-```
-Bg        = #080812   (near-black, deep space)
-Surface1  = #FFFFFF0A (4% white glass)
-Surface2  = #FFFFFF14 (8% white glass)
-Surface3  = #FFFFFF22 (13% white glass)
-Accent    = #8B5CF6   (violet purple)
-AccentAlt = #A78BFA   (lighter violet)
-TextPrim  = #F1F5F9
-TextSec   = #94A3B8
-Success   = #34D399
-Danger    = #F87171
-Warning   = #FBBF24
+Full spec: [`docs/design-system.md`](docs/design-system.md). Tokens: `shared/tokens.json`.
 
-Category accent colors:
-CatEdit     = #60A5FA  (blue)
-CatCreative = #FB923C  (orange)
-CatUtil     = #34D399  (green)
-CatFun      = #F472B6  (pink)
-CatLang     = #A78BFA  (lavender)
-CatMeta     = #94A3B8  (slate)
-```
-Font: Outfit (Google Fonts)
-
-### macOS / Windows — Dark Purple
-```
-Bg      = #000000
-Surf1   = #0D0D0D
-Surf2   = #1A1A1A
-Surf3   = #242424
-Accent  = #7B61FF
-AccentLt= #9E8FFF
-```
+- Layer model: background (atmosphere) → content (never glass) → glass layer (navigation, toolbars, sheets) → floating (HUD/pill).
+- Glass roles: `subtle`, `secondary` (content layer, no lensing) and `primary`, `elevated`, `navigation`, `floating`, `modal` (lensing).
+- macOS 26: system Liquid Glass (`glassEffect`, `.glass`/`.glassProminent` buttons, `GlassEffectContainer`).
+- Android tiers: **Full** = API 33+ blur + AGSL edge lens; **Reduced** = API 31–32 or Battery Saver, blur only; **Solid** = API ≤ 30, tinted fill.
+  The overlay pill over other apps is always tinted (Android can't sample another app's pixels).
+- Motion: springs from tokens; "Reduce motion" (macOS) / "Remove animations" (Android) switch to short fades.
+- Accent: `#5B4BF5` light / `#8E80FF` dark.
 
 ---
 
 ## Build Instructions
 
-### Android
-```bash
-cd android
-./gradlew assembleDebug          # debug APK (no keystore needed)
-./gradlew assembleRelease        # release APK (needs keystore env vars)
-./gradlew installDebug           # install directly to connected device
-```
-Requires: JDK 21, Android SDK
-
 ### macOS
 ```bash
 cd macos
-xcodegen generate                # REQUIRED if project.yml changed
-xcodebuild -project TypeShiftMac.xcodeproj \
-           -scheme TypeShiftMac  \
-           -configuration Release \
-           build
-# Or just open in Xcode after xcodegen generate
+xcodegen generate          # REQUIRED: TypeShift.xcodeproj is generated and gitignored
+xcodebuild -project TypeShift.xcodeproj -scheme TypeShift -configuration Release build
 ```
-Requires: Xcode 16, XcodeGen (`brew install xcodegen`)
+Requires Xcode 26 and XcodeGen (`brew install xcodegen`). The app needs macOS 26.
 
-**Distribution:** App is unsigned (CODE_SIGN_IDENTITY: "-"). New machines need `xattr -cr TypeShift.app` or Right-click → Open to bypass Gatekeeper.
+Distribution is unsigned (ad-hoc, `CODE_SIGN_IDENTITY: "-"`): `xattr -cr TypeShift.app` or Right-click → Open.
+After installing a new build, re-grant Accessibility (System Settings → Privacy & Security → Accessibility:
+remove the old TypeShift entry, add the new one). A changed signature invalidates the old grant.
 
-### Windows
+### Android
 ```bash
-cd windows
-dotnet build -c Release                     # validate
-dotnet publish TypeShift.csproj \
-  -c Release -r win-x64 \
-  --self-contained true \
-  -p:PublishSingleFile=true \
-  -o publish/                               # single EXE
+cd android
+./gradlew assembleDebug testDebugUnitTest   # no keystore needed
+./gradlew assembleRelease                   # needs KEYSTORE_* env vars
 ```
-Requires: .NET 8 SDK. **Must run on Windows** — WPF cannot build on macOS/Linux.
+Requires JDK 21 + Android SDK (not available in Claude cloud sessions — use CI).
+
+### Windows (frozen)
+`dotnet build windows/TypeShift.csproj -c Release` — Windows or GitHub Actions only.
 
 ---
 
 ## CI/CD
 
-### Workflows (both trigger on `v*` tags + `workflow_dispatch`)
+| Workflow | Trigger | What it does |
+|---|---|---|
+| `macos-build-check.yml` | push (non-main) touching `macos/`, `shared/`, codegen | spec drift check, unit tests (Swift Testing), Release build + zip, XCUITest screenshots printed as base64 JPEG in the log |
+| `android-build-check.yml` | push (non-main) touching `android/`, `shared/`, codegen, scripts | spec drift check, `assembleDebug`, JVM unit tests, emulator screenshots (compact / medium / expanded) and an **end-to-end trigger test** against a mock provider (`scripts/mock_llm.py`) |
+| `release.yml` | `v*` tags, `workflow_dispatch` | signed Android release APK, macOS zip, Windows EXE → GitHub Release |
 
-| Workflow | Runner | Output | Signed? |
-|---|---|---|---|
-| `release-android.yml` | ubuntu-latest | `TypeShift-android.apk` | ❌ Debug build |
-| `release-windows.yml` | windows-latest | `TypeShift-windows.exe` | N/A (self-contained) |
-| macOS | ❌ No workflow | — | — |
+Screenshots are printed between `=====SHOT-BEGIN name=====` / `=====SHOT-END name=====` markers in the
+job log, because artifact downloads are blocked from Claude cloud sessions. Fetch with
+`gh api repos/nayalambaliya/TypeShift/actions/jobs/<job-id>/logs`.
 
-**Android signing situation:** The original release-signing workflow (with keystore secrets) was replaced by a debug build (`assembleDebug`) after CI failures. Play Protect may flag the debug APK on some devices.
+**UI test hooks (screenshots only):**
+- macOS: launch argument `--ui-testing` plus `-ui_open main|onboarding`, `-ui_section`, `-appearance` (demo data in memory).
+- Android (debug builds only): `am start … --es ui_open home|commands|activity|settings|provider|diagnostics|onboarding --es appearance light|dark` and optional `--es provider/endpoint/model` (`ui/DemoMode.kt`).
 
-**GitHub Secrets configured:** `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` — set but currently unused since CI builds debug.
-
-### Releasing
-```bash
-git tag v1.x.x
-git push origin v1.x.x
-# → triggers both workflows → creates GitHub Release with APK + EXE attached
-```
+GitHub secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` (used by `release.yml`).
 
 ---
 
-## Known Bugs / Open Items
+## Known Issues / Open Items
 
-1. **`?simplify` and `?joke` missing on Windows** — ported to macOS 2026-12-12
-2. **Android API key SharedPreferences name is `"gemini_api_key"`** — legacy name from before Groq migration; changing it breaks existing users
-3. **Android CI builds debug APK** — unsigned, may trigger Play Protect on some devices
-4. **macOS CI** — built by `release.yml` on tags; `macos-build-check.yml` compiles on branch pushes touching `macos/`
-5. **Windows untested end-to-end** — built in this session, never run on actual Windows
-6. **macOS `?undo` not in standard trigger list** — handled in `detectTrigger()` separately, works correctly
-7. **Windows `?joke`/`?simplify` not in command list** — `MainWindow.xaml.cs` BuiltinCommands array missing these two
+1. **Android glass over other apps is not real glass** — the overlay pill uses the tinted fallback.
+2. **macOS API keys are in UserDefaults**, not the Keychain (see above). Move them once there is a Developer ID signature.
+3. **macOS engine is not tested end-to-end in CI** — no way to grant Accessibility on hosted runners. Android has an emulator e2e test.
+4. **Windows frozen at v1** — untested end-to-end, lacks `?simplify`/`?joke`.
+5. **Android release signing** — `release.yml` builds a signed APK from secrets; not re-verified since v2.
+6. **Accessibility grant after macOS updates** — ad-hoc signing means users must re-grant after each install.
 
 ---
 
 ## Hard Constraints
 
-- **Never rename Android SharedPreferences key `"gemini_api_key"`** — breaks existing user data
-- **Never commit keystore files or `.env` files**
-- **`windows/` cannot be built on macOS** — WPF is Windows-only
-- **`macos/TypeShiftMac.xcodeproj/` is committed** — do not gitignore it (generated by XcodeGen but needed for CI)
-- **Never change trigger command strings** — they are user-facing identifiers
-- **Changing the Groq model requires a DEVLOG note** — performance-critical dependency
-
----
-
-## Current Focus
-
-Windows platform needs end-to-end testing. macOS and Android are shipping. CI needs a signed Android release build restored.
+- Never rename Android SharedPreferences key `"gemini_api_key"` or package `com.nayal.aikeyboard`.
+- Never change the macOS bundle id `com.nayal.typeshift.mac` (it keeps users' UserDefaults).
+- Never change trigger strings.
+- Never commit keystores, `.env`, or API keys.
+- Changing the default Groq model requires a DEVLOG note.
+- Generated code comes only from `scripts/gen_shared.py`.

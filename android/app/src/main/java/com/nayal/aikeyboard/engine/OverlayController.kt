@@ -111,9 +111,13 @@ class OverlayController(
     }
 
     private fun layoutParams(anchor: Rect?): WindowManager.LayoutParams {
-        val density = service.resources.displayMetrics.density
-        val pillHeight = (64 * density).toInt()
+        val metrics = service.resources.displayMetrics
+        val density = metrics.density
+        val pillHeight = (72 * density).toInt()          // pill + its shadow padding
         val statusBar = (32 * density).toInt()
+        val gap = (4 * density).toInt()
+        // The soft keyboard usually covers the lower ~40% of the screen.
+        val visibleBottom = (metrics.heightPixels * 0.55f).toInt()
         return WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -124,11 +128,13 @@ class OverlayController(
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            // Just above the field; inside its top edge when there's no room above.
+            // Never cover the text being edited: above the field, else just below it,
+            // else (a tall field filling the screen) under the status bar.
             y = when {
-                anchor == null -> statusBar + pillHeight
-                anchor.top - pillHeight > statusBar -> anchor.top - pillHeight
-                else -> anchor.top + (8 * density).toInt()
+                anchor == null -> statusBar + gap
+                anchor.top - pillHeight - gap > statusBar -> anchor.top - pillHeight - gap
+                anchor.bottom + gap + pillHeight < visibleBottom -> anchor.bottom + gap
+                else -> statusBar + gap
             }
             title = "TypeShift"
         }
