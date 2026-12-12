@@ -185,11 +185,10 @@ private struct TriggerDemo: View {
                     .foregroundStyle(Tokens.Palette.textPrimary)
                     .transition(.materialize)
             } else {
-                Group {
-                    Text(before).foregroundStyle(Tokens.Palette.textPrimary)
-                        + Text(" ?fix").foregroundStyle(Tokens.Palette.accent).fontWeight(.semibold)
-                }
-                .transition(.materialize)
+                let trigger = Text(" ?fix").foregroundStyle(Tokens.Palette.accent).fontWeight(.semibold)
+                Text("\(before)\(trigger)")
+                    .foregroundStyle(Tokens.Palette.textPrimary)
+                    .transition(.materialize)
             }
         }
         .textStyle(Tokens.Typography.body)

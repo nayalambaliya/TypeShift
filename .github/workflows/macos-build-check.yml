@@ -78,15 +78,39 @@ jobs:
         id: shots
         continue-on-error: true
         working-directory: macos
-        env:
-          TEST_RUNNER_SCREENSHOT_DIR: ${{ runner.temp }}/shots
         run: |
           set -o pipefail
+          rm -rf "${{ runner.temp }}/Screenshots.xcresult"
           xcodebuild test \
             -scheme TypeShiftScreenshots \
             -destination 'platform=macOS' \
             -derivedDataPath build \
+            -resultBundlePath "${{ runner.temp }}/Screenshots.xcresult" \
             CODE_SIGN_IDENTITY="-" 2>&1 | grep -E "error:|Test |passed|failed|\*\*" || true
+
+      - name: Export screenshots
+        if: always()
+        run: |
+          OUT="${{ runner.temp }}/shots"
+          mkdir -p "$OUT"
+          xcrun xcresulttool export attachments --path "${{ runner.temp }}/Screenshots.xcresult" --output-path "$OUT" || true
+          ls -la "$OUT"
+          # Attachments are exported with generated names; manifest.json maps them to our names.
+          if [ -f "$OUT/manifest.json" ]; then
+            python3 - "$OUT" <<'PY'
+          import json, os, sys
+          out = sys.argv[1]
+          for test in json.load(open(os.path.join(out, "manifest.json"))):
+              for a in test.get("attachments", []):
+                  src = os.path.join(out, a["exportedFileName"])
+                  name = a.get("suggestedHumanReadableName", a["exportedFileName"])
+                  base = name.split("_")[0] if name.startswith("mac-") else name
+                  dst = os.path.join(out, base if base.endswith(".png") else base + ".png")
+                  if os.path.exists(src) and src != dst:
+                      os.replace(src, dst)
+          PY
+          fi
+          ls -la "$OUT"
 
       # Artifact downloads aren't reachable from the review environment, so the screenshots are
       # also printed (downscaled JPEG, base64) between markers in the job log.
@@ -94,9 +118,9 @@ jobs:
         if: always()
         run: |
           DIR="${{ runner.temp }}/shots"
-          ls -la "$DIR" 2>/dev/null || { echo "No screenshots"; exit 0; }
           mkdir -p "${{ runner.temp }}/small"
           for f in "$DIR"/*.png; do
+            [ -f "$f" ] || continue
             name=$(basename "$f" .png)
             out="${{ runner.temp }}/small/$name.jpg"
             sips -Z 1400 -s format jpeg -s formatOptions 72 "$f" --out "$out" >/dev/null
