@@ -225,10 +225,10 @@ private struct QuickCommandButton: View {
 /// Borderless row/icon button with a quiet hover highlight, like native menu rows.
 private struct MenuRowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        Body(configuration: configuration)
+        RowBody(configuration: configuration)
     }
 
-    private struct Body: View {
+    private struct RowBody: View {
         let configuration: ButtonStyleConfiguration
         @State private var hovering = false
         @Environment(\.isEnabled) private var isEnabled
