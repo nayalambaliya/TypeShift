@@ -131,12 +131,12 @@ TypeShift/
 | `?eli5` | Explain like I'm 5 | ✅ | ✅ | ✅ |
 | `?tldr` | One-line summary | ✅ | ✅ | ✅ |
 | `?headline` | Catchy headline | ✅ | ✅ | ✅ |
-| `?simplify` | Simplify text | ✅ | ❌ | ❌ |
-| `?joke` | Tell a joke | ✅ | ❌ | ❌ |
+| `?simplify` | Simplify text | ✅ | ✅ | ❌ |
+| `?joke` | Tell a joke | ✅ | ✅ | ❌ |
 | `?undo` | Restore original | ✅ | ✅ | ✅ |
 | `?translate:XX` | Translate to language | ✅ | ✅ | ✅ |
 
-**⚠️ Platform divergence:** `?simplify` and `?joke` exist only on Android (added in v1.3 Aurora redesign). Not yet ported to macOS or Windows.
+**⚠️ Platform divergence:** `?simplify` and `?joke` exist on Android and macOS. Not yet ported to Windows.
 
 ### Custom commands storage format
 
@@ -250,10 +250,10 @@ git push origin v1.x.x
 
 ## Known Bugs / Open Items
 
-1. **`?simplify` and `?joke` missing on macOS + Windows** — Android-only divergence
+1. **`?simplify` and `?joke` missing on Windows** — ported to macOS 2026-12-12
 2. **Android API key SharedPreferences name is `"gemini_api_key"`** — legacy name from before Groq migration; changing it breaks existing users
 3. **Android CI builds debug APK** — unsigned, may trigger Play Protect on some devices
-4. **No macOS CI workflow** — macOS zip is created manually
+4. **macOS CI** — built by `release.yml` on tags; `macos-build-check.yml` compiles on branch pushes touching `macos/`
 5. **Windows untested end-to-end** — built in this session, never run on actual Windows
 6. **macOS `?undo` not in standard trigger list** — handled in `detectTrigger()` separately, works correctly
 7. **Windows `?joke`/`?simplify` not in command list** — `MainWindow.xaml.cs` BuiltinCommands array missing these two

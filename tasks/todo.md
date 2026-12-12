@@ -28,14 +28,14 @@
 ## Phase 1 — Current 🔨
 
 - [ ] **Test Windows end-to-end** — install on actual Windows 10/11 machine, verify trigger → Groq → replacement works
-- [ ] **Port `?simplify` to macOS** — add to `TextMonitor.triggers` array + `SettingsView.swift` built-in list
-- [ ] **Port `?joke` to macOS** — same as above
+- [x] **Port `?simplify` to macOS** — add to `TextMonitor.triggers` array + `SettingsView.swift` built-in list
+- [x] **Port `?joke` to macOS** — same as above
 - [ ] **Port `?simplify` and `?joke` to Windows** — add to `MainWindow.xaml.cs` `BuiltinCommands` array + `TextProcessor.cs` triggers dict
 - [x] **Restore signed Android release APK** — reactivated `assembleRelease` in `release-android.yml` with `KEYSTORE_BASE64` decode
 - [x] **Fix missing launcher icons** — adaptive icon (gradient bg + T› foreground + monochrome) in `mipmap-anydpi-v26`; manifest references now resolve
 - [x] **Add splash screen** — `core-splashscreen` + `Theme.AIKeyboard.Starting` + `installSplashScreen()`
 - [x] **Fix versionCode/versionName** — now driven by CI from tag (`VERSION_NAME`) + run number (`VERSION_CODE`)
-- [ ] **macOS CI workflow** — add `.github/workflows/release-macos.yml`: `xcodegen generate` + `xcodebuild archive` + zip + upload to release
+- [x] **macOS CI workflow** (release.yml builds it; `macos-build-check.yml` compiles on branches) — add `.github/workflows/release-macos.yml`: `xcodegen generate` + `xcodebuild archive` + zip + upload to release
 - [x] **Fix "Improve returns unrelated text" (Android)** — instruction now in `system` message + body built with `JSONObject` (was manual string escaping that broke on quotes/tabs/newlines)
 - [x] **Multi-provider support (Android)** — `Providers.kt` with Groq/OpenAI/OpenRouter/Together/DeepSeek/Mistral/Local/Custom; provider picker + per-provider key/model/endpoint in Settings; one OpenAI-compatible code path; cleartext enabled for local servers
 
