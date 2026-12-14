@@ -9,7 +9,7 @@
     "macos":   { "groq": "groq_api_key" }
   },
   "providers": [
-    { "id": "groq",       "name": "Groq",       "endpoint": "https://api.groq.com/openai/v1/chat/completions", "model": "llama-3.3-70b-versatile",                 "keyHint": "gsk_…",   "keyUrl": "https://console.groq.com/keys",            "needsKey": true,  "editableEndpoint": false, "tagline": "Fast and free to start" },
+    { "id": "groq",       "name": "Groq",       "endpoint": "https://api.groq.com/openai/v1/chat/completions", "model": "openai/gpt-oss-120b",                     "keyHint": "gsk_…",   "keyUrl": "https://console.groq.com/keys",            "needsKey": true,  "editableEndpoint": false, "tagline": "Fast and free to start" },
     { "id": "openai",     "name": "OpenAI",     "endpoint": "https://api.openai.com/v1/chat/completions",      "model": "gpt-4o-mini",                             "keyHint": "sk-…",    "keyUrl": "https://platform.openai.com/api-keys",     "needsKey": true,  "editableEndpoint": false, "tagline": "GPT models" },
     { "id": "openrouter", "name": "OpenRouter", "endpoint": "https://openrouter.ai/api/v1/chat/completions",   "model": "openai/gpt-4o-mini",                      "keyHint": "sk-or-…", "keyUrl": "https://openrouter.ai/keys",               "needsKey": true,  "editableEndpoint": false, "tagline": "Hundreds of models, one key" },
     { "id": "together",   "name": "Together",   "endpoint": "https://api.together.xyz/v1/chat/completions",    "model": "meta-llama/Llama-3.3-70B-Instruct-Turbo", "keyHint": "…",       "keyUrl": "https://api.together.xyz/settings/api-keys","needsKey": true,  "editableEndpoint": false, "tagline": "Open-source models" },

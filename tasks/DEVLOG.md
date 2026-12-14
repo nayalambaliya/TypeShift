@@ -3,6 +3,20 @@
 
 ---
 
+## 2026-12-14 · Claude Opus 5.5 · Groq default model → openai/gpt-oss-120b
+
+**Mode:** Researcher + Builder
+**Did:**
+- User's first real-phone test of v2.0.0-beta.1 failed with "Server error 404: The model `llama-3.3-70b-versatile` does not exist or you do not have access to it".
+- Cause: Groq shut that model down for free/developer tiers on 2026-08-16 (Groq deprecations page); its listed replacements are `openai/gpt-oss-120b` and `qwen/qwen3.6-27b` (preview).
+- `shared/providers.json`: Groq default model → `openai/gpt-oss-120b`; regenerated `ProviderCatalog.swift` / `ProviderCatalog.kt`.
+**State:** macOS + Android get the new default on the next build. Existing installs pick it up too: both apps store the model as blank unless the user typed a different one. Windows (frozen v1) still uses the retired model.
+**Decided (model change):** `openai/gpt-oss-120b` — Groq's first-listed replacement, not a preview model, and on the free tier. It's a reasoning model; Groq returns reasoning in `message.reasoning`, so `content` is just the rewrite. No `max_tokens` is sent, so reasoning can't truncate the answer. Didn't add `reasoning_effort: low` — Groq rejects it on non-reasoning models, and users can override the model.
+**Next:** Publish v2.0.0-beta.2 if the user wants it; measure latency vs. the old model on device; decide whether to fix Windows.
+**Modified:** `shared/providers.json`, `macos/TypeShift/Generated/ProviderCatalog.swift`, `android/.../generated/ProviderCatalog.kt`, `CONTEXT.md`, `tasks/DEVLOG.md`
+
+---
+
 ## 2026-12-14 · Claude Opus 5.5 · v2.0.0-beta.1 pre-release
 
 **Mode:** Builder

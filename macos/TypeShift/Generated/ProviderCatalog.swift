@@ -14,7 +14,7 @@ nonisolated enum ProviderCatalog {
     ]
 
     static let all: [ProviderPreset] = [
-        ProviderPreset(id: "groq", name: "Groq", endpoint: "https://api.groq.com/openai/v1/chat/completions", model: "llama-3.3-70b-versatile", keyHint: "gsk_…", keyURL: "https://console.groq.com/keys", needsKey: true, editableEndpoint: false, tagline: "Fast and free to start"),
+        ProviderPreset(id: "groq", name: "Groq", endpoint: "https://api.groq.com/openai/v1/chat/completions", model: "openai/gpt-oss-120b", keyHint: "gsk_…", keyURL: "https://console.groq.com/keys", needsKey: true, editableEndpoint: false, tagline: "Fast and free to start"),
         ProviderPreset(id: "openai", name: "OpenAI", endpoint: "https://api.openai.com/v1/chat/completions", model: "gpt-4o-mini", keyHint: "sk-…", keyURL: "https://platform.openai.com/api-keys", needsKey: true, editableEndpoint: false, tagline: "GPT models"),
         ProviderPreset(id: "openrouter", name: "OpenRouter", endpoint: "https://openrouter.ai/api/v1/chat/completions", model: "openai/gpt-4o-mini", keyHint: "sk-or-…", keyURL: "https://openrouter.ai/keys", needsKey: true, editableEndpoint: false, tagline: "Hundreds of models, one key"),
         ProviderPreset(id: "together", name: "Together", endpoint: "https://api.together.xyz/v1/chat/completions", model: "meta-llama/Llama-3.3-70B-Instruct-Turbo", keyHint: "…", keyURL: "https://api.together.xyz/settings/api-keys", needsKey: true, editableEndpoint: false, tagline: "Open-source models"),

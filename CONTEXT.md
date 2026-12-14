@@ -65,7 +65,7 @@ Ranges are UTF-16 on both platforms.
 
 - OpenAI-compatible `POST …/chat/completions`, non-streaming.
 - Presets (`shared/providers.json`): Groq (default), OpenAI, OpenRouter, Together, DeepSeek, Mistral, Local (Ollama/LM Studio), Custom.
-- Default model: Groq `llama-3.3-70b-versatile` (unchanged from v1).
+- Default model: Groq `openai/gpt-oss-120b` (since 2026-12-14). Groq shut down `llama-3.3-70b-versatile` for free/developer tiers on 2026-08-16; requests to it return 404 "model does not exist". Groq returns gpt-oss reasoning in a separate `reasoning` field, so `content` stays clean.
 - Timeouts: connect 15 s, request 30 s (both platforms, from the spec).
 - Prompt: system message = `commands.json` `systemPrompt` with `{instruction}`; user message = the text. Output is cleaned (code fences, "Here's…:" preambles, wrapping quotes) by `PromptBuilder.cleanOutput`.
 
@@ -193,7 +193,7 @@ GitHub secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWO
 1. **Android glass over other apps is not real glass** — the overlay pill uses the tinted fallback.
 2. **macOS API keys are in UserDefaults**, not the Keychain (see above). Move them once there is a Developer ID signature.
 3. **macOS engine is not tested end-to-end in CI** — no way to grant Accessibility on hosted runners. Android has an emulator e2e test.
-4. **Windows frozen at v1** — untested end-to-end, lacks `?simplify`/`?joke`.
+4. **Windows frozen at v1** — untested end-to-end, lacks `?simplify`/`?joke`, and still hard-codes the retired `llama-3.3-70b-versatile` (`windows/Core/GroqApi.cs`), so it no longer works on Groq free/developer accounts.
 5. **Android release signing** — `release.yml` builds a signed APK from secrets; not re-verified since v2.
 6. **Accessibility grant after macOS updates** — ad-hoc signing means users must re-grant after each install.
 
