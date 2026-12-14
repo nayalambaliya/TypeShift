@@ -12,7 +12,8 @@
 - `shared/providers.json`: Groq default model → `openai/gpt-oss-120b`; regenerated `ProviderCatalog.swift` / `ProviderCatalog.kt`.
 **State:** macOS + Android get the new default on the next build. Existing installs pick it up too: both apps store the model as blank unless the user typed a different one. Windows (frozen v1) still uses the retired model.
 **Decided (model change):** `openai/gpt-oss-120b` — Groq's first-listed replacement, not a preview model, and on the free tier. It's a reasoning model; Groq returns reasoning in `message.reasoning`, so `content` is just the rewrite. No `max_tokens` is sent, so reasoning can't truncate the answer. Didn't add `reasoning_effort: low` — Groq rejects it on non-reasoning models, and users can override the model.
-**Next:** Publish v2.0.0-beta.2 if the user wants it; measure latency vs. the old model on device; decide whether to fix Windows.
+**Published:** v2.0.0-beta.2 pre-release (run 49336286079, tag on `5427ee0`) at the user's request: https://github.com/nayalambaliya/TypeShift/releases/tag/v2.0.0-beta.2
+**Next:** Measure latency vs. the old model on device; decide whether to fix Windows.
 **Modified:** `shared/providers.json`, `macos/TypeShift/Generated/ProviderCatalog.swift`, `android/.../generated/ProviderCatalog.kt`, `CONTEXT.md`, `tasks/DEVLOG.md`
 
 ---
