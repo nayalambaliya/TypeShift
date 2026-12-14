@@ -13,7 +13,8 @@
 - Tests (both platforms): no preset's default model may be on the retired list.
 **State:** Fix on branch; release pending CI.
 **Decided:** Ignore rather than delete the stored value (getter stays side-effect free); the edit field then shows blank and saving writes blank. Left `llama-3.1-8b-instant` off the list — not confirmed retired, and a user may have picked it deliberately.
-**Next:** Publish v2.0.0-beta.3; confirm on the user's phone.
+**Published:** v2.0.0-beta.3 (run 49340818741, tag on `ee014f3`): https://github.com/nayalambaliya/TypeShift/releases/tag/v2.0.0-beta.3
+**Next:** Confirm on the user's phone.
 **Modified:** `shared/providers.json`, `scripts/gen_shared.py`, generated `ProviderCatalog.swift`/`.kt`, `android/.../data/SettingsRepository.kt`, `macos/TypeShift/Data/SettingsStore.swift`, `android/app/src/test/.../PromptBuilderTest.kt`, `macos/TypeShiftTests/TriggerParserTests.swift`, `tasks/DEVLOG.md`, `tasks/lessons.md`
 
 ---
