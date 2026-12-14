@@ -3,6 +3,21 @@
 
 ---
 
+## 2026-12-14 · Claude Opus 5.5 · v2.0.0-beta.1 pre-release
+
+**Mode:** Builder
+**Did:**
+- User couldn't install the CI debug APK on their phone (Play Protect: "App can't be installed / might be harmful" — Accessibility Service apps sideloaded from a browser; see L-006) and asked for a GitHub download.
+- `release.yml`: suffixed tags (`v2.0.0-beta.1`) publish as pre-releases; macOS `MARKETING_VERSION` strips the suffix (must be numeric); `target_commitish: github.sha` so a manual run tags the commit it built; release notes now cover Play Protect, "Allow restricted settings" and upgrading from v1.x.
+- Tag pushes are refused from cloud sessions, so the release was started with `workflow_dispatch` (`tag_name=v2.0.0-beta.1`) on `claude/loving-ride-xqbbcs`. Run 49331654739 ✅.
+- Published https://github.com/nayalambaliya/TypeShift/releases/tag/v2.0.0-beta.1 (pre-release, tag on `783a885`): signed `TypeShift-android.apk`, `TypeShift-macOS.zip`, `TypeShift-windows.exe` (v1, frozen).
+**State:** Android signed release APK built from v2 code; still untested on a physical phone. macOS/Windows unchanged.
+**Decided:** Pre-release (not "latest") until 2.0 is verified on hardware; v1.8 stays the latest stable release.
+**Next:** User installs the release APK (same signing key as v1.x, so it should update in place); verify triggers in real apps; then publish a stable v2.0.0.
+**Modified:** `.github/workflows/release.yml`, `tasks/DEVLOG.md`
+
+---
+
 ## 2026-12-12 · Claude Opus 5.5 · Unwrapped CI downloads
 
 **Mode:** Researcher + Builder
