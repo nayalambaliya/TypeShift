@@ -59,12 +59,14 @@ jobs:
       - name: Build
         working-directory: macos
         run: |
+          # CFBundleShortVersionString must be numeric: v2.0.0-beta.1 → 2.0.0
+          V="${VERSION#v}"; V="${V%%-*}"
           xcodebuild \
             -scheme TypeShift \
             -configuration Release \
             -destination 'platform=macOS' \
             -derivedDataPath build \
-            MARKETING_VERSION="${VERSION#v}" \
+            MARKETING_VERSION="$V" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGNING_REQUIRED=YES \
@@ -120,14 +122,17 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.tag_name || github.ref_name }}
+          # Tags with a suffix (v2.0.0-beta.1) are published as pre-releases.
+          prerelease: ${{ contains(github.event.inputs.tag_name || github.ref_name, '-') }}
           files: dist/*
           body: |
             ## TypeShift — AI text assistant for Android, macOS & Windows
 
-            ### Android
-            1. Download **TypeShift-android.apk**
-            2. Settings → Apps → Install unknown apps → allow your browser/Files app, then open the APK and Install
-            3. Open TypeShift → pick your AI provider and add an API key (or use a local model) → enable the Accessibility Service
+            ### Android (8.0 or later)
+            1. Download **TypeShift-android.apk** and open it. Allow your browser/Files app to install unknown apps if asked.
+            2. If Play Protect says *"App can't be installed / might be harmful"*: TypeShift uses an Accessibility Service, which Play Protect blocks for apps from outside the Play Store. Tap **More details → Install anyway**, or temporarily turn off Play Store → profile → Play Protect → ⚙️ → *Scan apps with Play Protect*, install, then turn it back on. Installing from a computer with `adb install TypeShift-android.apk` also works.
+            3. Android 13+: Settings → Apps → TypeShift → ⋮ → **Allow restricted settings**, then turn TypeShift on in Accessibility settings.
+            4. Open TypeShift → pick your AI provider and add an API key. Updating from v1.x keeps your Groq key.
 
             ### macOS (requires macOS 26 Tahoe or later)
             1. Download **TypeShift-macOS.zip**, unzip, move `TypeShift.app` to Applications
