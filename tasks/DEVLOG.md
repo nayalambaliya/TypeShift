@@ -3,6 +3,21 @@
 
 ---
 
+## 2026-12-14 · Claude Opus 5.5 · Ignore saved retired models (beta.2 still 404'd)
+
+**Mode:** Researcher + Builder
+**Did:**
+- beta.2 still failed with "model does not exist" on the user's phone. Root cause: v1's Settings screen pre-filled the model field with the default and `saveModel()` stored it, so upgraded installs have `model_groq = llama-3.3-70b-versatile`. v2 treated that as a user choice and it overrode the new default.
+- `shared/providers.json`: new `retiredModels` map (Groq models confirmed shut down). `gen_shared.py` emits `ProviderCatalog.retiredModels` for Swift and Kotlin.
+- Android `SettingsRepository.model()` and macOS `SettingsStore.model(for:)`: a saved model that is blank or retired falls back to the preset default.
+- Tests (both platforms): no preset's default model may be on the retired list.
+**State:** Fix on branch; release pending CI.
+**Decided:** Ignore rather than delete the stored value (getter stays side-effect free); the edit field then shows blank and saving writes blank. Left `llama-3.1-8b-instant` off the list — not confirmed retired, and a user may have picked it deliberately.
+**Next:** Publish v2.0.0-beta.3; confirm on the user's phone.
+**Modified:** `shared/providers.json`, `scripts/gen_shared.py`, generated `ProviderCatalog.swift`/`.kt`, `android/.../data/SettingsRepository.kt`, `macos/TypeShift/Data/SettingsStore.swift`, `android/app/src/test/.../PromptBuilderTest.kt`, `macos/TypeShiftTests/TriggerParserTests.swift`, `tasks/DEVLOG.md`, `tasks/lessons.md`
+
+---
+
 ## 2026-12-14 · Claude Opus 5.5 · Groq default model → openai/gpt-oss-120b
 
 **Mode:** Researcher + Builder

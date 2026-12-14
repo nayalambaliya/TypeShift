@@ -50,6 +50,10 @@ class CatalogTest {
         for (p in ProviderCatalog.all.filter { !it.editableEndpoint }) {
             assertEquals(p.id, "https", URI(p.endpoint).scheme)
         }
+        // A default model must never be one the provider has shut down.
+        for (p in ProviderCatalog.all) {
+            assertFalse(p.id, p.model in ProviderCatalog.retiredModels[p.id].orEmpty())
+        }
         // The Groq key keeps its v1 SharedPreferences name so existing users stay signed in.
         assertEquals("gemini_api_key", ProviderCatalog.legacyKeyNames["groq"])
     }

@@ -154,5 +154,8 @@ struct CatalogTests {
             #expect(URL(string: p.endpoint)?.scheme == "https", "\(p.id)")
         }
         #expect(ProviderCatalog.legacyKeyNames["groq"] == "groq_api_key")
+        for p in ProviderCatalog.all {
+            #expect(!(ProviderCatalog.retiredModels[p.id] ?? []).contains(p.model), "\(p.id)")
+        }
     }
 }

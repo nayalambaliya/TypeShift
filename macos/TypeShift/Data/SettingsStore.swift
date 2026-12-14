@@ -91,7 +91,9 @@ final class SettingsStore {
     func model(for provider: ProviderPreset) -> String {
         _ = providerRevision
         let stored = defaults.string(forKey: Key.model(provider.id)) ?? ""
-        return stored.isEmpty ? provider.model : stored
+        // Ignore models the provider has shut down, so a saved retired id falls back to the default.
+        let retired = ProviderCatalog.retiredModels[provider.id] ?? []
+        return stored.isEmpty || retired.contains(stored) ? provider.model : stored
     }
 
     func setModel(_ value: String, for provider: ProviderPreset) {

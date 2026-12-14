@@ -13,6 +13,11 @@ nonisolated enum ProviderCatalog {
         "groq": "groq_api_key",
     ]
 
+    /// Shut-down model ids per provider; a saved model equal to one of these is ignored.
+    static let retiredModels: [String: Set<String>] = [
+        "groq": ["llama-3.3-70b-versatile", "llama-3.1-70b-versatile", "llama3-70b-8192", "llama3-8b-8192", "mixtral-8x7b-32768", "gemma2-9b-it"],
+    ]
+
     static let all: [ProviderPreset] = [
         ProviderPreset(id: "groq", name: "Groq", endpoint: "https://api.groq.com/openai/v1/chat/completions", model: "openai/gpt-oss-120b", keyHint: "gsk_…", keyURL: "https://console.groq.com/keys", needsKey: true, editableEndpoint: false, tagline: "Fast and free to start"),
         ProviderPreset(id: "openai", name: "OpenAI", endpoint: "https://api.openai.com/v1/chat/completions", model: "gpt-4o-mini", keyHint: "sk-…", keyURL: "https://platform.openai.com/api-keys", needsKey: true, editableEndpoint: false, tagline: "GPT models"),

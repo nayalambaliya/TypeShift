@@ -76,7 +76,15 @@ class SettingsRepository(context: Context) {
     fun apiKey(p: ProviderPreset): String = prefs.getString(keyName(p), "") ?: ""
     fun setApiKey(p: ProviderPreset, value: String) = prefs.edit { putString(keyName(p), value.trim()) }
 
-    fun model(p: ProviderPreset): String = (prefs.getString("model_${p.id}", "") ?: "").ifBlank { p.model }
+    /**
+     * The saved model, unless it's blank or one the provider has shut down. v1 saved the default
+     * model explicitly, so upgraded installs would otherwise stay pinned to a retired one.
+     */
+    fun model(p: ProviderPreset): String {
+        val stored = prefs.getString("model_${p.id}", "") ?: ""
+        val retired = ProviderCatalog.retiredModels[p.id].orEmpty()
+        return if (stored.isBlank() || stored in retired) p.model else stored
+    }
     fun setModel(p: ProviderPreset, value: String) = prefs.edit { putString("model_${p.id}", value.trim()) }
 
     /** On a phone `localhost` is the phone itself, so the Local preset has no default address. */

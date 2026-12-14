@@ -8,6 +8,10 @@
     "android": { "groq": "gemini_api_key" },
     "macos":   { "groq": "groq_api_key" }
   },
+  "retiredModels": {
+    "$doc": "Model ids the provider has shut down. A saved model equal to one of these is ignored (v1 saved the default explicitly), so users fall back to the current default.",
+    "groq": ["llama-3.3-70b-versatile", "llama-3.1-70b-versatile", "llama3-70b-8192", "llama3-8b-8192", "mixtral-8x7b-32768", "gemma2-9b-it"]
+  },
   "providers": [
     { "id": "groq",       "name": "Groq",       "endpoint": "https://api.groq.com/openai/v1/chat/completions", "model": "openai/gpt-oss-120b",                     "keyHint": "gsk_…",   "keyUrl": "https://console.groq.com/keys",            "needsKey": true,  "editableEndpoint": false, "tagline": "Fast and free to start" },
     { "id": "openai",     "name": "OpenAI",     "endpoint": "https://api.openai.com/v1/chat/completions",      "model": "gpt-4o-mini",                             "keyHint": "sk-…",    "keyUrl": "https://platform.openai.com/api-keys",     "needsKey": true,  "editableEndpoint": false, "tagline": "GPT models" },

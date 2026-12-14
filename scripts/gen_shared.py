@@ -191,6 +191,13 @@ def swift_providers(p: dict) -> str:
     for k, v in p["legacyKeyStorage"]["macos"].items():
         L.append(f"        {swift_str(k)}: {swift_str(v)},")
     L.append("    ]\n")
+    L.append("    /// Shut-down model ids per provider; a saved model equal to one of these is ignored.")
+    L.append("    static let retiredModels: [String: Set<String>] = [")
+    for k, v in p.get("retiredModels", {}).items():
+        if k.startswith("$"):
+            continue
+        L.append(f"        {swift_str(k)}: [{', '.join(swift_str(m) for m in v)}],")
+    L.append("    ]\n")
     L.append("    static let all: [ProviderPreset] = [")
     for pr in p["providers"]:
         L.append(
@@ -359,6 +366,13 @@ def kotlin_providers(p: dict) -> str:
     L.append("    val legacyKeyNames: Map<String, String> = mapOf(")
     for k, v in p["legacyKeyStorage"]["android"].items():
         L.append(f"        {kotlin_str(k)} to {kotlin_str(v)},")
+    L.append("    )\n")
+    L.append("    /** Shut-down model ids per provider; a saved model equal to one of these is ignored. */")
+    L.append("    val retiredModels: Map<String, Set<String>> = mapOf(")
+    for k, v in p.get("retiredModels", {}).items():
+        if k.startswith("$"):
+            continue
+        L.append(f"        {kotlin_str(k)} to setOf({', '.join(kotlin_str(m) for m in v)}),")
     L.append("    )\n")
     L.append("    val all: List<ProviderPreset> = listOf(")
     for pr in p["providers"]:

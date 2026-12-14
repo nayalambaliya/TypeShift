@@ -2,6 +2,14 @@
 
 ---
 
+## L-016 · Never persist a default as if the user chose it
+
+**Problem:** Changing Groq's default model didn't fix upgraded installs: v1 had saved the old default into `model_groq`, which v2 read as a user override.
+**Fix:** `retiredModels` in `shared/providers.json`; saved values on that list fall back to the current default.
+**Prevention rule:** Store user overrides only (blank = "use default"). When a provider retires a model, add it to `retiredModels` in the same change that updates the default.
+
+---
+
 ## L-015 · Don't ship zip-in-zip artifacts
 
 **Problem:** macOS Archive Utility said "unsupported format" for the downloaded `TypeShift-macOS.zip` artifact.
