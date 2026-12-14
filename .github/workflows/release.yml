@@ -122,6 +122,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.tag_name || github.ref_name }}
+          # A manual run creates the tag on the commit it built (not the default branch).
+          target_commitish: ${{ github.sha }}
           # Tags with a suffix (v2.0.0-beta.1) are published as pre-releases.
           prerelease: ${{ contains(github.event.inputs.tag_name || github.ref_name, '-') }}
           files: dist/*
