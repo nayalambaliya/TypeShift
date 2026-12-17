@@ -3,6 +3,26 @@
 
 ---
 
+## 2026-12-17 · Claude Opus 5.5 · Android: pill off, new icon, beta.4, editorial redesign
+
+**Mode:** Mixed (Builder + design)
+**Did:**
+- Progress pill off by default (`SettingsRepository` key `overlay_enabled_v2`, default false); `TransformEngine.notify()` falls back to a toast for errors/info only. User found the pill glitchy.
+- New launcher icon (I-beam caret + AI sparkle on the indigo gradient): `ic_launcher_background/foreground/monochrome.xml`, splash icon background.
+- PR #9 merged into `claude/loving-ride-xqbbcs`; released **v2.0.0-beta.4** (run 50122793741): https://github.com/nayalambaliya/TypeShift/releases/tag/v2.0.0-beta.4
+- Redesign after "looks boxy, no effect" feedback (frontend-design skill):
+  - `design/RewriteDemo.kt` (new): Home's signature moment — messy line + trigger is struck through, the clean line types in under a caret; cycles ?fix/?formal/?shorter; static with Remove animations.
+  - Home hero = brand gradient panel (`Modifier.heroSurface`) carrying the demo + engine status/next action (`ButtonKind.OnHero`).
+  - Type: Instrument Serif (display/title) + DM Sans (UI), bundled in `res/font` (OFL, latin subset, converted from Fontsource woff2). Android display 44sp / title 30sp, weight 400.
+  - Fewer boxes: `ContentCard`/`PressableSurface(Subtle)` are flat fills without rims; stats are plain numerals; popular commands are trigger pills; Commands is a list under serif category headings; `TriggerChip` is accent text (no mono chip); small `CommandGlyph`s are bare icons, large ones use the hero gradient; tab bar selection is the hero gradient.
+  - Background: one soft hero-coloured glow instead of three colour pools.
+**State:** Android — redesign on `claude/type-shift-discussion-r8mz2t`, CI green (build, unit tests, emulator e2e + screenshots). macOS — only gained 4 unused palette tokens. Windows — untouched.
+**Decided:** New shared tokens `heroStart/heroEnd/onHero/mark` (added to both palettes so macOS can adopt them later) rather than hard-coding the icon gradient. Glass (AGSL) kept for navigation chrome only; content is flat so the hero is the one loud element.
+**Next:** User review of screenshots → PR into `claude/loving-ride-xqbbcs` → beta.5 if approved. Consider serif section headings in Settings; macOS adoption of the hero tokens.
+**Modified:** `shared/tokens.json`, generated `Tokens.kt`/`Tokens.swift`, `android/.../design/{Components,Theme,RewriteDemo}.kt`, `android/.../ui/Shell.kt`, `android/.../ui/screens/{Home,Commands,Onboarding}Screen.kt`, `android/app/src/main/res/font/*.ttf`, `android/.../engine/TransformEngine.kt`, `android/.../data/SettingsRepository.kt`, `android/app/src/main/res/drawable/ic_launcher_*.xml`, `android/app/src/main/res/values/themes.xml`, `tasks/DEVLOG.md`, `tasks/todo.md`
+
+---
+
 ## 2026-12-14 · Claude Opus 5.5 · Ignore saved retired models (beta.2 still 404'd)
 
 **Mode:** Researcher + Builder

@@ -85,7 +85,6 @@ fun RewriteDemo(modifier: Modifier = Modifier, color: Color = Lens.colors.onHero
             },
             style = Tokens.Typography.body.toTextStyle(),
             color = color.copy(alpha = fade),
-            minLines = 2,
             maxLines = 2,
         )
         Text(
