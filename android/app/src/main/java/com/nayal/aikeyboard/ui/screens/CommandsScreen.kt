@@ -1,6 +1,8 @@
 package com.nayal.aikeyboard.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,7 +46,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -53,6 +59,7 @@ import com.nayal.aikeyboard.design.ButtonKind
 import com.nayal.aikeyboard.design.CommandGlyph
 import com.nayal.aikeyboard.design.ContentCard
 import com.nayal.aikeyboard.design.GlyphSize
+import com.nayal.aikeyboard.design.Hairline
 import com.nayal.aikeyboard.design.Lens
 import com.nayal.aikeyboard.design.LensButton
 import com.nayal.aikeyboard.design.LensText
@@ -60,6 +67,7 @@ import com.nayal.aikeyboard.design.PressableSurface
 import com.nayal.aikeyboard.design.SectionHeader
 import com.nayal.aikeyboard.design.TriggerChip
 import com.nayal.aikeyboard.design.glassSurface
+import com.nayal.aikeyboard.design.surface
 import com.nayal.aikeyboard.design.materializeIn
 import com.nayal.aikeyboard.design.materializeOut
 import com.nayal.aikeyboard.design.toTextStyle
@@ -91,31 +99,32 @@ fun CommandsScreen(vm: AppViewModel, widthClass: WidthClass, padding: PaddingVal
 
     Row(modifier) {
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 160.dp),
+            // Rows, not tiles: one column on phones, two on wide screens.
+            columns = GridCells.Adaptive(minSize = 320.dp),
             modifier = Modifier.weight(1f).fillMaxHeight(),
             contentPadding = padding,
-            horizontalArrangement = Arrangement.spacedBy(Tokens.Space.m),
-            verticalArrangement = Arrangement.spacedBy(Tokens.Space.m),
+            horizontalArrangement = Arrangement.spacedBy(Tokens.Space.xl),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    LensText("Commands", Tokens.Typography.display, Modifier.weight(1f))
+                    LensText("Commands", Tokens.Typography.display, Modifier.weight(1f).padding(top = Tokens.Space.s))
                     LensButton("New", { editing = CustomCommandRecord(trigger = "", name = "", prompt = "") }, kind = ButtonKind.Glass, icon = Icons.Rounded.Add)
                 }
             }
-            item(span = { GridItemSpan(maxLineSpan) }) { SearchField(query, { query = it }, "Search commands") }
-            if (query.isBlank()) item(span = { GridItemSpan(maxLineSpan) }) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Tokens.Space.m)) {
-                    SpecialTile(Icons.AutoMirrored.Rounded.Undo, CommandCatalog.undoInfo.title, CommandCatalog.undoInfo.subtitle, CommandCatalog.undoInfo.trigger, Modifier.weight(1f)) { vm.copy(CommandCatalog.undoInfo.trigger, "?undo") }
-                    SpecialTile(Icons.Rounded.Language, CommandCatalog.translateInfo.title, CommandCatalog.translateInfo.subtitle, "?translate:fr", Modifier.weight(1f)) { vm.copy("?translate:", "?translate:") }
+            item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.padding(top = Tokens.Space.l, bottom = Tokens.Space.s)) { SearchField(query, { query = it }, "Search commands") } }
+            if (query.isBlank()) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "h-special") { CategoryHeader("Anywhere") }
+                item(key = "undo") {
+                    CommandRow(CommandCatalog.undoInfo.trigger, CommandCatalog.undoInfo.title, CommandCatalog.undoInfo.subtitle, 0, false) { vm.copy(CommandCatalog.undoInfo.trigger, "?undo") }
+                }
+                item(key = "translate") {
+                    CommandRow("?translate:fr", CommandCatalog.translateInfo.title, CommandCatalog.translateInfo.subtitle, 0, false) { vm.copy("?translate:", "?translate:") }
                 }
             }
             sections.forEach { (category, commands) ->
-                item(span = { GridItemSpan(maxLineSpan) }, key = "h-${category.id}") {
-                    SectionHeader(category.title, Modifier.padding(top = Tokens.Space.s))
-                }
+                item(span = { GridItemSpan(maxLineSpan) }, key = "h-${category.id}") { CategoryHeader(category.title) }
                 items(commands, key = { it.id }) { c ->
-                    CommandTile(c, items.count { it.commandId == c.id && it.succeeded }, selected = c.id == selectedId) { selectedId = c.id }
+                    CommandRow(c.trigger, c.title, c.subtitle, items.count { it.commandId == c.id && it.succeeded }, selected = c.id == selectedId) { selectedId = c.id }
                 }
             }
             if (sections.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
@@ -188,36 +197,43 @@ fun SearchField(value: String, onChange: (String) -> Unit, placeholder: String) 
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = c.accent, unfocusedBorderColor = Color.Transparent,
-            focusedContainerColor = c.surfaceContent, unfocusedContainerColor = c.surfaceContent,
+            focusedContainerColor = Lens.surface, unfocusedContainerColor = Lens.surface,
         ),
     )
 }
 
+/** Category names in the display face: the page reads like a contents list, not a dashboard. */
 @Composable
-private fun SpecialTile(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, subtitle: String, trigger: String, modifier: Modifier, onClick: () -> Unit) {
-    PressableSurface(onClick, modifier, onClickLabel = "Copy $trigger", contentPadding = PaddingValues(Tokens.Space.m)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.Space.m)) {
-            CommandGlyph(icon, size = GlyphSize.Small)
-            Column(Modifier.weight(1f)) {
-                LensText(title, Tokens.Typography.label, maxLines = 1)
-                TriggerChip(trigger, Modifier.padding(top = Tokens.Space.xxs))
-            }
-        }
-    }
+private fun CategoryHeader(title: String) {
+    LensText(
+        title, Tokens.Typography.title,
+        Modifier.padding(top = Tokens.Space.xl, bottom = Tokens.Space.xs).semantics { heading() },
+    )
 }
 
+/** Trigger, name and description on one line of the list, divided by hairlines. */
 @Composable
-private fun CommandTile(c: Command, uses: Int, selected: Boolean, onClick: () -> Unit) {
-    PressableSurface(onClick, Modifier.heightIn(min = 132.dp), selected = selected, onClickLabel = "Show ${c.title}") {
-        Column(verticalArrangement = Arrangement.spacedBy(Tokens.Space.s)) {
-            CommandGlyph(c.icon())
-            LensText(c.title, Tokens.Typography.heading, maxLines = 1)
-            LensText(c.subtitle, Tokens.Typography.caption, color = Lens.colors.textSecondary, maxLines = 2)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TriggerChip(c.trigger)
-                if (uses > 0) LensText("  ${uses}×", Tokens.Typography.caption, color = Lens.colors.textTertiary)
+private fun CommandRow(trigger: String, title: String, subtitle: String, uses: Int, selected: Boolean, onClick: () -> Unit) {
+    val c = Lens.colors
+    Column {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(Tokens.Radius.m))
+                .background(if (selected) c.accentSoft else Color.Transparent)
+                .clickable(onClickLabel = "Show $title", role = Role.Button, onClick = onClick)
+                .padding(vertical = Tokens.Space.m, horizontal = Tokens.Space.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Tokens.Space.m),
+        ) {
+            TriggerChip(trigger, Modifier.width(104.dp))
+            Column(Modifier.weight(1f)) {
+                LensText(title, Tokens.Typography.label, maxLines = 1)
+                LensText(subtitle, Tokens.Typography.caption, color = c.textSecondary, maxLines = 1)
             }
+            if (uses > 0) LensText("${uses}×", Tokens.Typography.caption, color = c.textTertiary)
         }
+        Hairline()
     }
 }
 

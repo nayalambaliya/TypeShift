@@ -61,6 +61,7 @@ import com.nayal.aikeyboard.design.Lens
 import com.nayal.aikeyboard.design.LensText
 import com.nayal.aikeyboard.design.ToastPill
 import com.nayal.aikeyboard.design.glassSurface
+import com.nayal.aikeyboard.design.heroSurface
 import com.nayal.aikeyboard.design.lensSpring
 import com.nayal.aikeyboard.design.springOf
 import androidx.compose.animation.core.tween
@@ -228,7 +229,7 @@ private fun FloatingTabBar(selected: Destination, onSelect: (Destination) -> Uni
             Modifier
                 .offset(x = lensOffset)
                 .size(width = itemWidth, height = 56.dp)
-                .background(Lens.colors.accent.copy(alpha = if (Lens.isDark) 0.22f else 0.14f), RoundedCornerShape(50)),
+                .heroSurface(RoundedCornerShape(50)),
         )
         Row {
             items.forEach { d ->
@@ -242,7 +243,7 @@ private fun FloatingTabBar(selected: Destination, onSelect: (Destination) -> Uni
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    val tint = if (isSelected) Lens.colors.accent else Lens.colors.textSecondary
+                    val tint = if (isSelected) Lens.colors.onHero else Lens.colors.textSecondary
                     Icon(d.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
                     LensText(d.title, Tokens.Typography.caption, color = tint, maxLines = 1)
                 }

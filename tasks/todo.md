@@ -34,6 +34,7 @@
 - [x] Unit tests mirrored on both platforms (parser, validation, prompt builder, catalog)
 - [x] CI screenshots for design review (macOS XCUITest, Android emulator) printed into job logs
 - [x] Android emulator end-to-end test: trigger in another app → mock provider → in-place replacement
+- [x] Android editorial redesign: hero rewrite demo, bundled Instrument Serif + DM Sans, flat content surfaces (2026-12-17)
 
 ## Next 📋
 
