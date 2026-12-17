@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Toast
 import com.nayal.aikeyboard.AppContainer
 import com.nayal.aikeyboard.MainActivity
 import com.nayal.aikeyboard.domain.ActivityItem
@@ -95,12 +96,11 @@ class TransformEngine(
     private fun run(request: TransformRequest, match: TriggerMatch, node: AccessibilityNodeInfo, pkg: String, anchor: Rect) {
         val config = app.settings.activeConfig
         config.missingRequirement?.let {
-            overlay.show(OverlayPhase.Failure(it, actionTitle = "Set up"), anchor, autoHideMillis = 5000)
+            notify(OverlayPhase.Failure(it, actionTitle = "Set up"), anchor, autoHideMillis = 5000)
             app.log.warning("Provider not ready: $it")
             return
         }
-        val showOverlay = app.settings.state.value.overlayEnabled
-        if (showOverlay) overlay.show(OverlayPhase.Working(request.title), anchor)
+        notify(OverlayPhase.Working(request.title), anchor)
         app.engineState.update { it.copy(workingTitle = request.title) }
         app.log.info("${request.title}: ${match.body.length} chars in $pkg")
         val started = System.nanoTime()
@@ -117,12 +117,12 @@ class TransformEngine(
                         ignoreText = outcome.newText
                         undo = UndoRecord(pkg, node.viewIdResourceName, match.body, result)
                         app.log.info("Replaced via ${outcome.method} in $ms ms")
-                        if (showOverlay) overlay.show(OverlayPhase.Success(request.title, canUndo = true), anchor, autoHideMillis = 2600)
+                        notify(OverlayPhase.Success(request.title, canUndo = true), anchor, autoHideMillis = 2600)
                     }
                     ReplaceOutcome.Stale, ReplaceOutcome.Failed -> {
                         replacer.copyToClipboard(result)
                         val msg = if (outcome == ReplaceOutcome.Stale) "Text changed — result copied" else "Couldn't edit this field — result copied"
-                        overlay.show(OverlayPhase.Info(msg), anchor, autoHideMillis = 3500)
+                        notify(OverlayPhase.Info(msg), anchor, autoHideMillis = 3500)
                     }
                 }
                 app.activity.add(ActivityItem(
@@ -136,7 +136,7 @@ class TransformEngine(
             } catch (e: Exception) {
                 val message = (e as? ProviderError)?.message ?: "Something went wrong"
                 app.log.error("${request.title} failed: ${(e as? ProviderError)?.short ?: e.javaClass.simpleName}")
-                overlay.show(
+                notify(
                     OverlayPhase.Failure(message, actionTitle = if (e is ProviderError.Unauthorized || e is ProviderError.NotConfigured) "Fix" else null),
                     anchor, autoHideMillis = 5000,
                 )
@@ -155,7 +155,7 @@ class TransformEngine(
         val record = undo
         val before = text.substring(0, match.replaceStart).trimEnd()
         if (record == null || record.packageName != pkg || !before.endsWith(record.result)) {
-            overlay.show(OverlayPhase.Info("Nothing to undo here"), anchor, autoHideMillis = 2000)
+            notify(OverlayPhase.Info("Nothing to undo here"), anchor, autoHideMillis = 2000)
             return
         }
         val start = before.length - record.result.length
@@ -165,7 +165,7 @@ class TransformEngine(
             if (outcome is ReplaceOutcome.Replaced) {
                 ignoreText = outcome.newText
                 undo = null
-                overlay.show(OverlayPhase.Info("Restored original"), anchor, autoHideMillis = 1800)
+                notify(OverlayPhase.Info("Restored original"), anchor, autoHideMillis = 1800)
             }
         }
     }
@@ -183,9 +183,27 @@ class TransformEngine(
             if (outcome is ReplaceOutcome.Replaced) {
                 ignoreText = outcome.newText
                 undo = null
-                overlay.show(OverlayPhase.Info("Restored original"), null, autoHideMillis = 1800)
+                notify(OverlayPhase.Info("Restored original"), null, autoHideMillis = 1800)
             }
         }
+    }
+
+    /**
+     * The pill when it's switched on in Settings. Otherwise progress and success stay silent and
+     * only messages the user must see (errors, "result copied", undo) fall back to a toast.
+     */
+    private fun notify(phase: OverlayPhase, anchor: Rect?, autoHideMillis: Long? = null) {
+        if (app.settings.state.value.overlayEnabled) {
+            overlay.show(phase, anchor, autoHideMillis)
+            return
+        }
+        overlay.hide()
+        val message = when (phase) {
+            is OverlayPhase.Failure -> phase.message
+            is OverlayPhase.Info -> phase.message
+            is OverlayPhase.Working, is OverlayPhase.Success -> return
+        }
+        Toast.makeText(service, message, Toast.LENGTH_SHORT).show()
     }
 
     fun cancel() {

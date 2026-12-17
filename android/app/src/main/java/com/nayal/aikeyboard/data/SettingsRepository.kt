@@ -52,7 +52,7 @@ class SettingsRepository(context: Context) {
             .takeIf { id -> ProviderCatalog.all.any { it.id == id } } ?: ProviderCatalog.DEFAULT_PROVIDER_ID,
         temperature = prefs.getFloat(K_TEMPERATURE, ProviderCatalog.TEMPERATURE_DEFAULT),
         triggerScope = TriggerScope.entries.firstOrNull { it.name == prefs.getString(K_SCOPE, null) } ?: TriggerScope.Paragraph,
-        overlayEnabled = prefs.getBoolean(K_OVERLAY, true),
+        overlayEnabled = prefs.getBoolean(K_OVERLAY, false),
         hapticsEnabled = prefs.getBoolean(K_HAPTICS, true),
         appearance = AppearancePreference.entries.firstOrNull { it.name == prefs.getString(K_APPEARANCE, null) } ?: AppearancePreference.System,
         onboardingCompleted = prefs.getBoolean(K_ONBOARDING, false),
@@ -107,7 +107,7 @@ class SettingsRepository(context: Context) {
         private const val K_PROVIDER = "selected_provider"   // v1
         private const val K_TEMPERATURE = "ai_temperature"   // v1
         private const val K_SCOPE = "trigger_scope"
-        private const val K_OVERLAY = "overlay_enabled"
+        private const val K_OVERLAY = "overlay_enabled_v2"   // new key: the pill is off for everyone until turned on
         private const val K_HAPTICS = "haptics_enabled"
         private const val K_APPEARANCE = "appearance"
         private const val K_ONBOARDING = "onboarding_completed_v2"
