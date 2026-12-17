@@ -5,6 +5,8 @@ import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,20 +14,18 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AccessibilityNew
 import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material.icons.rounded.PauseCircle
-import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -42,7 +42,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -53,13 +57,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nayal.aikeyboard.data.ActivityRepository
 import com.nayal.aikeyboard.design.ButtonKind
-import com.nayal.aikeyboard.design.CommandGlyph
 import com.nayal.aikeyboard.design.ContentCard
-import com.nayal.aikeyboard.design.GlyphSize
 import com.nayal.aikeyboard.design.Lens
 import com.nayal.aikeyboard.design.LensButton
 import com.nayal.aikeyboard.design.LensText
-import com.nayal.aikeyboard.design.PressableSurface
+import com.nayal.aikeyboard.design.RewriteDemo
+import com.nayal.aikeyboard.design.heroSurface
+import com.nayal.aikeyboard.design.surface
 import com.nayal.aikeyboard.design.SectionHeader
 import com.nayal.aikeyboard.design.StatusDot
 import com.nayal.aikeyboard.design.TriggerChip
@@ -103,15 +107,15 @@ fun rememberEngineStatus(vm: AppViewModel): EngineStatus {
 @Composable
 fun HomeScreen(vm: AppViewModel, widthClass: WidthClass, padding: PaddingValues, modifier: Modifier = Modifier) {
     val items by vm.activity.items.collectAsStateWithLifecycle()
-    // Observed so the popular tiles refresh when custom commands change.
+    // Observed so the quick commands refresh when custom commands change.
     vm.commands.custom.collectAsStateWithLifecycle()
     LazyColumn(
         modifier,
         contentPadding = padding,
-        verticalArrangement = Arrangement.spacedBy(Tokens.Space.xl),
+        verticalArrangement = Arrangement.spacedBy(Tokens.Space.xxl),
     ) {
-        item { LensText("TypeShift", Tokens.Typography.display, Modifier.padding(top = Tokens.Space.s)) }
-        item { StatusHero(vm) }
+        item { HomeHeader(vm) }
+        item { Hero(vm) }
         item { StatsRow(items) }
         item {
             SectionHeader("Try it", detail = "Type, then add a command like ?fix — or tap one below.")
@@ -119,27 +123,16 @@ fun HomeScreen(vm: AppViewModel, widthClass: WidthClass, padding: PaddingValues,
         }
         item {
             val top = ActivityRepository.topCommandIds(items, 6).mapNotNull(vm.commands::command)
-            val popular = (top + vm.commands.builtins).distinctBy { it.id }.take(8)
-            SectionHeader("Popular commands", action = {
+            val popular = (top + vm.commands.builtins).distinctBy { it.id }.take(10)
+            SectionHeader("Commands to try", action = {
                 LensButton("All", { vm.navigate(Destination.Commands) }, kind = ButtonKind.Plain)
             })
-            LazyRow(
+            FlowRow(
                 Modifier.padding(top = Tokens.Space.m),
-                horizontalArrangement = Arrangement.spacedBy(Tokens.Space.m),
+                horizontalArrangement = Arrangement.spacedBy(Tokens.Space.s),
+                verticalArrangement = Arrangement.spacedBy(Tokens.Space.s),
             ) {
-                items(popular, key = { it.id }) { c ->
-                    PressableSurface(
-                        onClick = { vm.copy(c.trigger, c.trigger) },
-                        onClickLabel = "Copy ${c.trigger}",
-                        modifier = Modifier.size(width = 148.dp, height = 112.dp),
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(Tokens.Space.s)) {
-                            CommandGlyph(if (c.isCustom) CommandIcons.CUSTOM_COMMAND_ICON else CommandIcons.forId(c.id), size = GlyphSize.Small)
-                            LensText(c.title, Tokens.Typography.label, maxLines = 1)
-                            TriggerChip(c.trigger)
-                        }
-                    }
-                }
+                popular.forEach { c -> TriggerPill(c.trigger, c.title) { vm.copy(c.trigger, c.trigger) } }
             }
         }
         val recent = items.filter { it.succeeded }.take(3)
@@ -155,47 +148,68 @@ fun HomeScreen(vm: AppViewModel, widthClass: WidthClass, padding: PaddingValues,
     }
 }
 
+/** Wordmark on the left; the master switch on the right once there is something to switch. */
 @Composable
-private fun StatusHero(vm: AppViewModel) {
+private fun HomeHeader(vm: AppViewModel) {
+    val status = rememberEngineStatus(vm)
+    val settings by vm.settings.state.collectAsStateWithLifecycle()
+    val c = Lens.colors
+    Row(Modifier.padding(top = Tokens.Space.s), verticalAlignment = Alignment.CenterVertically) {
+        LensText("TypeShift", Tokens.Typography.display, Modifier.weight(1f))
+        if (status == EngineStatus.Ready || status == EngineStatus.Paused) {
+            Switch(
+                checked = settings.engineEnabled,
+                onCheckedChange = vm.settings::setEngineEnabled,
+                colors = SwitchDefaults.colors(checkedTrackColor = c.accent, checkedThumbColor = c.onAccent),
+                modifier = Modifier.semantics { contentDescription = "TypeShift is active" },
+            )
+        }
+    }
+}
+
+/**
+ * The one loud element: the brand gradient with a live rewrite. Its footer carries the engine
+ * status, or the single action the user needs to take next.
+ */
+@Composable
+private fun Hero(vm: AppViewModel) {
     val status = rememberEngineStatus(vm)
     val engine by vm.engine.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val c = Lens.colors
-    val color = when (status) {
-        EngineStatus.Ready -> c.success
-        EngineStatus.Paused -> c.textTertiary
-        else -> c.warning
-    }
-    ContentCard(padding = PaddingValues(Tokens.Space.xl)) {
+    Column(
+        Modifier.fillMaxWidth().heroSurface().padding(Tokens.Space.xl),
+        verticalArrangement = Arrangement.spacedBy(Tokens.Space.l),
+    ) {
+        RewriteDemo()
+        Box(Modifier.fillMaxWidth().height(1.dp).background(c.onHero.copy(alpha = 0.18f)))
         AnimatedContent(status, transitionSpec = { materializeInStatic() togetherWith materializeOutStatic() }, label = "status") { s ->
             Column(verticalArrangement = Arrangement.spacedBy(Tokens.Space.m)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.Space.s)) {
-                    StatusDot(color, pulsing = engine.workingTitle != null)
+                    StatusDot(
+                        when (s) {
+                            EngineStatus.Ready -> c.mark
+                            EngineStatus.Paused -> c.onHero.copy(alpha = 0.5f)
+                            else -> c.mark
+                        },
+                        pulsing = engine.workingTitle != null || s == EngineStatus.NeedsService || s == EngineStatus.NeedsProvider,
+                    )
                     LensText(
                         engine.workingTitle?.let { "$it…" } ?: s.title,
                         Tokens.Typography.heading,
                         Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                        color = c.onHero,
                     )
-                    if (s == EngineStatus.Ready || s == EngineStatus.Paused) {
-                        val settings by vm.settings.state.collectAsStateWithLifecycle()
-                        Switch(
-                            checked = settings.engineEnabled,
-                            onCheckedChange = vm.settings::setEngineEnabled,
-                            colors = SwitchDefaults.colors(checkedTrackColor = c.accent, checkedThumbColor = c.onAccent),
-                        )
-                    }
                 }
-                LensText(s.detail, Tokens.Typography.callout, color = c.textSecondary)
+                val detail = if (s == EngineStatus.Ready) "Type a command at the end of any text. Using ${vm.settings.activeProvider.name}." else s.detail
+                LensText(detail, Tokens.Typography.callout, color = c.onHero.copy(alpha = 0.78f))
                 when (s) {
                     EngineStatus.NeedsService -> LensButton("Open Accessibility settings", {
                         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    }, icon = Icons.Rounded.AccessibilityNew)
-                    EngineStatus.NeedsProvider -> LensButton("Add provider", { vm.navigate(Destination.Settings); vm.subScreen = SubScreen.Provider }, icon = Icons.Rounded.Key)
-                    EngineStatus.Paused -> LensButton("Resume", { vm.settings.setEngineEnabled(true) }, icon = Icons.Rounded.PauseCircle)
-                    EngineStatus.Ready -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.Space.xs)) {
-                        Icon(Icons.Rounded.Verified, null, tint = c.success, modifier = Modifier.size(16.dp))
-                        LensText("Using ${vm.settings.activeProvider.name}", Tokens.Typography.caption, color = c.textSecondary)
-                    }
+                    }, kind = ButtonKind.OnHero, icon = Icons.Rounded.AccessibilityNew)
+                    EngineStatus.NeedsProvider -> LensButton("Add provider", { vm.navigate(Destination.Settings); vm.subScreen = SubScreen.Provider }, kind = ButtonKind.OnHero, icon = Icons.Rounded.Key)
+                    EngineStatus.Paused -> LensButton("Resume", { vm.settings.setEngineEnabled(true) }, kind = ButtonKind.OnHero, icon = Icons.Rounded.PlayArrow)
+                    EngineStatus.Ready -> {}
                 }
             }
         }
@@ -207,23 +221,42 @@ private fun materializeInStatic() = androidx.compose.animation.fadeIn(com.nayal.
     androidx.compose.animation.scaleIn(com.nayal.aikeyboard.design.springOf(Tokens.Motion.lively), initialScale = 0.96f)
 private fun materializeOutStatic() = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(Tokens.Motion.fastMillis))
 
+/** Three numbers set large in the display face — no tiles. */
 @Composable
 private fun StatsRow(items: List<com.nayal.aikeyboard.domain.ActivityItem>) {
     val today = ActivityRepository.todayCount(items)
     val total = items.count { it.succeeded }
     val avg = items.mapNotNull { it.durationMs }.takeIf { it.isNotEmpty() }?.average()?.toLong()
-    Row(horizontalArrangement = Arrangement.spacedBy(Tokens.Space.m)) {
-        Stat("Today", today.toString(), Modifier.weight(1f))
-        Stat("All time", total.toString(), Modifier.weight(1f))
-        Stat("Avg. time", avg?.let { if (it < 1000) "$it ms" else "%.1f s".format(it / 1000.0) } ?: "—", Modifier.weight(1f))
+    Row(Modifier.fillMaxWidth().padding(horizontal = Tokens.Space.xs)) {
+        Stat("rewrites today", today.toString(), Modifier.weight(1f))
+        Stat("all time", total.toString(), Modifier.weight(1f))
+        Stat("average", avg?.let { if (it < 1000) "$it ms" else "%.1f s".format(it / 1000.0) } ?: "—", Modifier.weight(1f))
     }
 }
 
 @Composable
 private fun Stat(label: String, value: String, modifier: Modifier) {
-    ContentCard(modifier, padding = PaddingValues(Tokens.Space.l)) {
+    Column(modifier) {
         LensText(value, Tokens.Typography.title, maxLines = 1)
         LensText(label, Tokens.Typography.caption, color = Lens.colors.textSecondary, maxLines = 1)
+    }
+}
+
+/** A command as a light pill: trigger in accent, name after it. Tap copies the trigger. */
+@Composable
+private fun TriggerPill(trigger: String, title: String, onClick: () -> Unit) {
+    val c = Lens.colors
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(Lens.surface)
+            .clickable(onClickLabel = "Copy $trigger", role = Role.Button, onClick = onClick)
+            .padding(horizontal = Tokens.Space.l, vertical = Tokens.Space.s + Tokens.Space.xxs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Tokens.Space.s),
+    ) {
+        TriggerChip(trigger)
+        LensText(title, Tokens.Typography.callout, color = c.textSecondary, maxLines = 1)
     }
 }
 
@@ -277,11 +310,11 @@ fun Playground(vm: AppViewModel, initialText: String = "", modifier: Modifier = 
             textStyle = Tokens.Typography.body.toTextStyle().copy(color = c.textPrimary),
             enabled = running == null,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            shape = RoundedCornerShape(Tokens.Radius.s),
+            shape = RoundedCornerShape(Tokens.Radius.m),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = c.accent, unfocusedBorderColor = c.separator,
-                focusedContainerColor = c.backgroundElevated.copy(alpha = 0.6f), unfocusedContainerColor = c.backgroundElevated.copy(alpha = 0.4f),
-                disabledContainerColor = c.backgroundElevated.copy(alpha = 0.4f), disabledTextColor = c.textSecondary, disabledBorderColor = c.separator,
+                focusedBorderColor = c.accent, unfocusedBorderColor = Color.Transparent,
+                focusedContainerColor = c.textPrimary.copy(alpha = 0.03f), unfocusedContainerColor = c.textPrimary.copy(alpha = 0.04f),
+                disabledContainerColor = c.textPrimary.copy(alpha = 0.04f), disabledTextColor = c.textSecondary, disabledBorderColor = Color.Transparent,
             ),
         )
         AnimatedVisibility(running != null || error != null, enter = materializeIn(), exit = materializeOut()) {

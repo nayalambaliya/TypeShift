@@ -9,6 +9,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -41,17 +42,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -60,18 +67,40 @@ import com.nayal.aikeyboard.generated.Tokens
 
 // ── Background ──────────────────────────────────────────────────────────────
 
-/** Base color + three soft, static light pools. Static on purpose: animated backgrounds cost battery. */
+/**
+ * A calm base with one light source: a single brand-coloured glow behind the top of the screen,
+ * where the hero sits. Static on purpose: animated backgrounds cost battery.
+ */
 @Composable
 fun AtmosphereBackground(modifier: Modifier = Modifier) {
     val c = Lens.colors
+    val glow = if (Lens.isDark) 0.22f else 0.10f
     Canvas(modifier.fillMaxSize()) {
         drawRect(c.backgroundBase)
-        val r = size.maxDimension
-        drawRect(Brush.radialGradient(listOf(c.atmosphereA.copy(alpha = 0.85f), Color.Transparent), Offset(size.width * 0.08f, 0f), r * 0.75f))
-        drawRect(Brush.radialGradient(listOf(c.atmosphereB.copy(alpha = 0.75f), Color.Transparent), Offset(size.width, size.height * 0.95f), r * 0.8f))
-        drawRect(Brush.radialGradient(listOf(c.atmosphereC.copy(alpha = 0.55f), Color.Transparent), Offset(size.width * 0.85f, size.height * 0.08f), r * 0.5f))
+        drawRect(Brush.radialGradient(listOf(c.heroStart.copy(alpha = glow), Color.Transparent), Offset(size.width * 0.15f, size.height * 0.05f), size.width * 1.1f))
     }
 }
+
+/** The one loud surface in the app: the brand gradient from the launcher icon, lit from the top-left. */
+fun Modifier.heroSurface(shape: Shape = RoundedCornerShape(Tokens.Radius.xl)): Modifier = composed {
+    val c = Lens.colors
+    this
+        .shadow(18.dp, shape, clip = false, ambientColor = c.heroEnd, spotColor = c.heroEnd)
+        .background(Brush.linearGradient(listOf(c.heroStart, c.heroEnd)), shape)
+        .drawWithCache {
+            val sheen = Brush.radialGradient(
+                listOf(c.onHero.copy(alpha = 0.22f), Color.Transparent),
+                center = Offset(size.width * 0.12f, 0f),
+                radius = size.maxDimension * 0.8f,
+            )
+            val outline = shape.createOutline(size, layoutDirection, this)
+            onDrawBehind { drawOutline(outline, sheen) }
+        }
+}
+
+/** Quiet fill for grouped content: no outline, no shadow. Hierarchy comes from type and space. */
+val Lens.surface: Color
+    @Composable get() = if (isDark) colors.textPrimary.copy(alpha = 0.055f) else colors.backgroundElevated
 
 // ── Text ────────────────────────────────────────────────────────────────────
 
@@ -118,7 +147,7 @@ fun ContentCard(
     Column(
         modifier
             .fillMaxWidth()
-            .glassSurface(GlassRole.Subtle)
+            .background(Lens.surface, RoundedCornerShape(Tokens.Radius.l))
             .padding(padding),
         content = content,
     )
@@ -142,12 +171,21 @@ fun PressableSurface(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) Tokens.Interaction.pressedScale else 1f, lensSpring(Tokens.Motion.snappy), label = "press")
+    val c = Lens.colors
     val shape = RoundedCornerShape(role.spec.radius)
+    val surface = if (role == GlassRole.Subtle) {
+        Modifier
+            .background(if (selected) c.accentSoft else Lens.surface, shape)
+            .then(if (selected) Modifier.border(1.5.dp, c.accent, shape) else Modifier)
+            .then(if (pressed) Modifier.background(c.textPrimary.copy(alpha = 0.05f), shape) else Modifier)
+    } else {
+        Modifier.glassSurface(role, shape = shape, selected = selected, tint = if (pressed) c.textPrimary.copy(alpha = 0.05f) else null)
+    }
     Box(
         modifier
             .scale(scale)
             .defaultMinSize(minHeight = Tokens.Layout.minTouchTarget)
-            .glassSurface(role, shape = shape, selected = selected, tint = if (pressed) Lens.colors.textPrimary.copy(alpha = 0.05f) else null)
+            .then(surface)
             .clip(shape)
             .clickable(
                 interactionSource = interaction,
@@ -165,7 +203,8 @@ fun PressableSurface(
 
 // ── Buttons ─────────────────────────────────────────────────────────────────
 
-enum class ButtonKind { Prominent, Glass, Plain }
+/** Prominent: solid accent. Glass: quiet tonal fill. Plain: text only. OnHero: white, for the hero panel. */
+enum class ButtonKind { Prominent, Glass, Plain, OnHero }
 
 @Composable
 fun LensButton(
@@ -185,13 +224,15 @@ fun LensButton(
         ButtonKind.Prominent -> c.onAccent
         ButtonKind.Glass -> c.textPrimary
         ButtonKind.Plain -> c.accent
+        ButtonKind.OnHero -> c.heroEnd
     }
     val surface = when (kind) {
         ButtonKind.Prominent -> Modifier.background(
             Brush.verticalGradient(listOf(c.accent.copy(alpha = if (pressed) 0.85f else 1f), c.accent.copy(alpha = if (pressed) 0.75f else 0.9f))), shape,
         )
-        ButtonKind.Glass -> Modifier.glassSurface(GlassRole.Secondary, shape = shape, tint = if (pressed) c.textPrimary.copy(alpha = 0.06f) else null)
+        ButtonKind.Glass -> Modifier.background(c.textPrimary.copy(alpha = if (pressed) 0.12f else 0.07f), shape)
         ButtonKind.Plain -> Modifier
+        ButtonKind.OnHero -> Modifier.background(c.onHero.copy(alpha = if (pressed) 0.85f else 1f), shape)
     }
     Row(
         modifier
@@ -225,33 +266,33 @@ fun IconAction(icon: ImageVector, contentDescription: String, onClick: () -> Uni
 
 // ── Small pieces ────────────────────────────────────────────────────────────
 
+/** A trigger as the user types it: accent-coloured text, set in the UI face — not a code chip. */
 @Composable
 fun TriggerChip(trigger: String, modifier: Modifier = Modifier) {
     val c = Lens.colors
-    Box(
-        modifier
-            .background(c.accentSoft, RoundedCornerShape(Tokens.Radius.xs))
-            .padding(horizontal = Tokens.Space.s, vertical = Tokens.Space.xxs),
-    ) {
-        LensText(trigger, Tokens.Typography.caption, color = c.accent, mono = true, maxLines = 1)
-    }
+    Text(
+        trigger,
+        modifier = modifier,
+        style = Tokens.Typography.label.toTextStyle().copy(fontWeight = FontWeight.SemiBold),
+        color = c.accent,
+        maxLines = 1,
+    )
 }
 
 enum class GlyphSize(val side: Dp, val icon: Dp) { Small(28.dp, 16.dp), Regular(36.dp, 20.dp), Large(56.dp, 30.dp) }
 
+/** Small and regular glyphs are bare icons; the large one (detail headers) gets the hero treatment. */
 @Composable
 fun CommandGlyph(icon: ImageVector, modifier: Modifier = Modifier, size: GlyphSize = GlyphSize.Regular) {
     val c = Lens.colors
+    val large = size == GlyphSize.Large
     Box(
         modifier
             .size(size.side)
-            .background(
-                Brush.linearGradient(listOf(c.accent.copy(alpha = 0.22f), c.accent.copy(alpha = 0.10f))),
-                RoundedCornerShape(size.side * 0.3f),
-            ),
+            .then(if (large) Modifier.heroSurface(CircleShape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = c.accent, modifier = Modifier.size(size.icon))
+        Icon(icon, contentDescription = null, tint = if (large) c.onHero else c.accent, modifier = Modifier.size(size.icon))
     }
 }
 

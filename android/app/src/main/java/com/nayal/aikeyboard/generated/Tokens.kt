@@ -34,6 +34,10 @@ object Tokens {
         glassRim = Color(0xCCFFFFFF),
         glassShadow = Color(0xFF1A1640),
         focusRing = Color(0xFF5B4BF5),
+        heroStart = Color(0xFF6D5BFF),
+        heroEnd = Color(0xFF3A1FD1),
+        onHero = Color(0xFFFFFFFF),
+        mark = Color(0xFFFFD166),
     )
     val DarkPalette = Palette(
         backgroundBase = Color(0xFF0B0B10),
@@ -57,6 +61,10 @@ object Tokens {
         glassRim = Color(0x38FFFFFF),
         glassShadow = Color(0xFF000000),
         focusRing = Color(0xFFA79CFF),
+        heroStart = Color(0xFF5F4CF6),
+        heroEnd = Color(0xFF2B159E),
+        onHero = Color(0xFFFFFFFF),
+        mark = Color(0xFFFFD166),
     )
 
     object Space {
@@ -88,8 +96,8 @@ object Tokens {
     }
 
     object Typography {
-        val display = TypeSpec(size = 34.sp, lineHeight = 40.sp, weight = 600, tracking = -0.4.sp)
-        val title = TypeSpec(size = 24.sp, lineHeight = 30.sp, weight = 600, tracking = -0.2.sp)
+        val display = TypeSpec(size = 44.sp, lineHeight = 48.sp, weight = 400, tracking = -0.6.sp)
+        val title = TypeSpec(size = 30.sp, lineHeight = 36.sp, weight = 400, tracking = -0.3.sp)
         val heading = TypeSpec(size = 18.sp, lineHeight = 24.sp, weight = 600, tracking = 0.0.sp)
         val body = TypeSpec(size = 16.sp, lineHeight = 24.sp, weight = 400, tracking = 0.0.sp)
         val callout = TypeSpec(size = 14.sp, lineHeight = 20.sp, weight = 400, tracking = 0.1.sp)
@@ -160,6 +168,10 @@ data class Palette(
     val glassRim: Color,
     val glassShadow: Color,
     val focusRing: Color,
+    val heroStart: Color,
+    val heroEnd: Color,
+    val onHero: Color,
+    val mark: Color,
 )
 
 /** Material roles — see docs/design-system.md §Materials. */

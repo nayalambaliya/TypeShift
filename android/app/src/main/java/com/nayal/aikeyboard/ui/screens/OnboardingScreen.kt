@@ -61,7 +61,9 @@ import com.nayal.aikeyboard.design.GlassHost
 import com.nayal.aikeyboard.design.Lens
 import com.nayal.aikeyboard.design.LensButton
 import com.nayal.aikeyboard.design.LensText
+import com.nayal.aikeyboard.design.RewriteDemo
 import com.nayal.aikeyboard.design.glassSurface
+import com.nayal.aikeyboard.design.heroSurface
 import com.nayal.aikeyboard.design.lensSpring
 import com.nayal.aikeyboard.design.springOf
 import com.nayal.aikeyboard.design.toTextStyle
@@ -156,8 +158,8 @@ private fun StepDots(index: Int, modifier: Modifier = Modifier) {
 @Composable
 private fun StepHeader(icon: ImageVector, title: String, detail: String) {
     val c = Lens.colors
-    Box(Modifier.size(80.dp).glassSurface(GlassRole.Primary, shape = CircleShape), contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = null, tint = c.accent, modifier = Modifier.size(38.dp))
+    Box(Modifier.size(80.dp).heroSurface(CircleShape), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = c.onHero, modifier = Modifier.size(38.dp))
     }
     Spacer(Modifier.height(Tokens.Space.xl))
     androidx.compose.material3.Text(
@@ -171,30 +173,24 @@ private fun StepHeader(icon: ImageVector, title: String, detail: String) {
 
 @Composable
 private fun WelcomeStep() {
-    StepHeader(Icons.Rounded.TextFields, "Rewrite text anywhere", "Type a command at the end of your text in any app. TypeShift replaces it in place.")
+    // No icon here: the live demo is the illustration.
+    val c = Lens.colors
+    androidx.compose.material3.Text(
+        "Rewrite text anywhere", style = Tokens.Typography.display.toTextStyle(), color = c.textPrimary, textAlign = TextAlign.Center,
+        modifier = Modifier.semantics { heading() },
+    )
+    Spacer(Modifier.height(Tokens.Space.m))
+    androidx.compose.material3.Text(
+        "Type a command at the end of your text in any app. TypeShift replaces it in place.",
+        style = Tokens.Typography.body.toTextStyle(), color = c.textSecondary, textAlign = TextAlign.Center,
+    )
+    Spacer(Modifier.height(Tokens.Space.xxl))
     TriggerDemo()
 }
 
 @Composable
 private fun TriggerDemo() {
-    val c = Lens.colors
-    val reduce = Lens.reduceMotion
-    var after by remember { mutableStateOf(reduce) }
-    LaunchedEffect(reduce) {
-        while (!reduce) {
-            delay(2200)
-            after = !after
-        }
-    }
-    Box(Modifier.fillMaxWidth().glassSurface(GlassRole.Subtle).padding(Tokens.Space.l), contentAlignment = Alignment.CenterStart) {
-        AnimatedContent(after, transitionSpec = { fadeIn(springOf(Tokens.Motion.smooth)) togetherWith fadeOut(springOf(Tokens.Motion.smooth)) }, label = "demo") { showAfter ->
-            if (showAfter) LensText("I think we should meet tomorrow to discuss the plan.", Tokens.Typography.body)
-            else Row {
-                LensText("i think we shud meet tmrw to discus the plan ", Tokens.Typography.body)
-                LensText("?fix", Tokens.Typography.body, color = c.accent, mono = true)
-            }
-        }
-    }
+    Box(Modifier.fillMaxWidth().heroSurface().padding(Tokens.Space.xl)) { RewriteDemo() }
 }
 
 @Composable

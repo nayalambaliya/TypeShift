@@ -22,7 +22,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.core.content.ContextCompat
+import com.nayal.aikeyboard.R
 import com.nayal.aikeyboard.generated.Palette
 import com.nayal.aikeyboard.generated.Tokens
 
@@ -39,7 +44,27 @@ object Lens {
     val glassTier: GlassTier @Composable get() = LocalGlassTier.current
 }
 
+/**
+ * Two faces. Instrument Serif (one weight) sets display and title — the "edited page" voice;
+ * DM Sans sets everything you read or tap. Both are bundled (OFL) so every phone looks the same.
+ */
+object LensFonts {
+    val Display = FontFamily(
+        Font(R.font.instrument_serif, FontWeight.Normal),
+        Font(R.font.instrument_serif_italic, FontWeight.Normal, FontStyle.Italic),
+    )
+    val Text = FontFamily(
+        Font(R.font.dm_sans_regular, FontWeight.Normal),
+        Font(R.font.dm_sans_medium, FontWeight.Medium),
+        Font(R.font.dm_sans_semibold, FontWeight.SemiBold),
+        Font(R.font.dm_sans_semibold, FontWeight.Bold),
+    )
+}
+
+private fun TypeSpec.isDisplayFace() = this == Tokens.Typography.display || this == Tokens.Typography.title
+
 fun TypeSpec.toTextStyle() = TextStyle(
+    fontFamily = if (isDisplayFace()) LensFonts.Display else LensFonts.Text,
     fontSize = size,
     lineHeight = lineHeight,
     fontWeight = fontWeight,
